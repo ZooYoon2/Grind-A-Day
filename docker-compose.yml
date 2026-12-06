@@ -1,0 +1,30 @@
+# 개발용 DB. API 는 IntelliJ / ./gradlew bootRun 으로 실행해서 localhost:5432 로 붙는다.
+#   docker compose up -d       ← PostgreSQL 띄우기
+#   docker compose down        ← 중지 (데이터는 볼륨에 남는다)
+# 배포용 이미지(웹 + API)는 Grind-A-Day-Deploy 저장소에서 만든다.
+#   docker compose down -v     ← DB 초기화 (-v: 볼륨까지 삭제 → 다음 bootRun 때 Flyway·시드부터 다시)
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      # 컨테이너가 처음 뜰 때(볼륨이 비어 있을 때) 이 DB·계정을 만든다. 이후에는 바꿔도 반영되지 않는다.
+      POSTGRES_DB: ${DB_NAME:-grindaday}
+      POSTGRES_USER: ${DB_USERNAME:-grindaday}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-grindaday}   # 개발용 기본값 (application.properties 기본값과 같음)
+      TZ: Asia/Seoul
+    ports:
+      # 호스트:컨테이너. 127.0.0.1 = 이 PC 에서만 접속 가능 (같은 공유기의 다른 기기에서는 안 보임)
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # 컨테이너를 지워도 데이터가 남도록 이름 있는 볼륨에 저장
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # "접속 가능" 상태 확인. docker compose ps 의 STATUS 에 (healthy) 로 보인다
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
