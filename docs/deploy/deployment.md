@@ -68,6 +68,7 @@ curl -i http://localhost/api/meta # nginx 경유 API. 응답 헤더 X-Upstream =
 | 컨테이너 안 보기 | `docker compose exec api bash` / `docker compose exec web bash` |
 | 이미지가 어느 커밋인지 | `docker inspect grindaday-api:latest --format '{{json .Config.Labels}}'` |
 | 롤백 | `.env`에 `APP_VERSION=<이전 태그>` → `docker compose up -d` |
+| DB 백업 / 복원 테스트 | `./backup.sh` / `./restore.sh --test backups/<파일>` ([backup.md](../db/backup.md)) |
 | 베이스 다시 빌드 | `base/*/Dockerfile` 수정 → `build.sh`의 `BASE_API`/`BASE_WEB` 숫자 올림 → `bash build.sh` |
 
 ## 로드밸런서 동작 (`app/web/nginx.conf`)
@@ -80,10 +81,13 @@ curl -i http://localhost/api/meta # nginx 경유 API. 응답 헤더 X-Upstream =
 ## 주의할 점
 
 - **nginx는 `api` 이름을 시작할 때 한 번만 IP로 바꿉니다.** 나중에 `--scale`로 늘리거나 줄이면 `docker compose restart web`을 해야 새 목록을 읽습니다.
-- **API를 여러 대로 처음 띄울 때의 시드 경쟁:** DB가 빈 상태에서 api 여러 대가 동시에 뜨면, 모두 "items가 비었다"고 판단해 같은 시드를 넣으려 합니다. 그러면 일부가 기본키 중복으로 기동에 실패합니다. Flyway는 DB 잠금을 잡아서 안전하지만 `ContentSeeder`에는 그런 장치가 없습니다. → 로드밸런서 실습에서 재현하고 고칠 과제입니다 ([roadmap.md](roadmap.md)). 그 전까지는 처음에 `api` 1대로 띄워 시드를 끝낸 뒤 늘립니다.
+- **API 여러 대로 처음 띄우기:** 콘텐츠 초기 데이터도 Flyway 마이그레이션(`V2`)이라, 빈 DB 에 api 여러 대가 동시에 떠도 DB 잠금 덕분에 한 대만 넣습니다. (예전 `ContentSeeder` 방식에서는 기본키 충돌이 났습니다 — [decisions.md D-004](../design/decisions.md#d-004-콘텐츠-초기-데이터를-flyway-마이그레이션으로))
+- **헬스체크:** api 컨테이너는 15초마다 `GET /api/health`로 검사합니다. 파일·DB 를 보지 않고 바로 응답하는 주소라 "이 컨테이너의 앱이 살아서 요청을 받는다"만 확인합니다([decisions.md D-006](../design/decisions.md#d-006-헬스체크는-db-를-안-거치는-apihealth로)). 첫 기동의 마이그레이션 시간 때문에 `start_period: 90s` 동안은 실패를 세지 않습니다. web 은 api 가 healthy 가 된 뒤 뜹니다.
+- **마이그레이션 파일은 고치지 않기:** 운영 DB 에 적용된 `V*.sql`이 바뀐 이미지를 올리면 체크섬 불일치로 api 가 뜨지 않습니다 ([content-pipeline.md](../db/content-pipeline.md#콘텐츠를-바꾸는-법)).
 - **줄바꿈:** 컨테이너 안에서 쓰는 파일은 `.gitattributes`로 LF를 강제합니다.
 - **Git Bash 경로 변환:** Windows Git Bash는 `VITE_API_BASE_URL=/`를 `C:/Program Files/Git/`로 바꿔 버립니다. `build.sh`에서 `MSYS2_ENV_CONV_EXCL`로 막고, 그래도 변환되면 빌드를 멈추게 해 두었습니다.
 - **CPU 아키텍처:** 이미지는 빌드한 PC의 아키텍처(Windows PC는 x86_64)로 만들어집니다. ARM 서버에 올리려면 `docker buildx build --platform linux/arm64 ...`로 따로 빌드해야 합니다.
+- **DB 데이터:** 볼륨은 백업이 아닙니다. `docker compose down -v`는 볼륨까지 지웁니다. 지우기 전, 그리고 매일 `./backup.sh` ([backup.md](../db/backup.md)).
 - **DB 비밀번호:** `DB_PASSWORD`는 DB 볼륨이 처음 만들어질 때만 적용됩니다.
 
 ## 앞으로 (실무 흐름)

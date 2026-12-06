@@ -33,7 +33,7 @@ Grind-A-Day/                 # 작업 공간 (Git 아님)
 ```bash
 # 터미널 1 — 백엔드 (Grind-A-Day-API/)
 docker compose up -d                          # PostgreSQL 17 을 localhost:5432 에 띄움 (처음 한 번, PC 재부팅 후 다시)
-./gradlew bootRun                             # 첫 기동: Flyway 가 테이블 생성 → 시드 적재. 이후 기동은 적재를 건너뜀
+./gradlew bootRun                             # 첫 기동: Flyway 가 V1(테이블) → V2(콘텐츠 데이터) 실행. 이후 기동은 건너뜀
 curl -i http://localhost:8080/api/meta        # 프론트 없이 API만 확인
 
 # 터미널 2 — 프론트 (Grind-A-Day-Web/, 0.0.0.0 으로 열림. API 는 페이지를 연 호스트의 :8080 으로 부름)
@@ -49,9 +49,9 @@ npm run dev
 | 하고 싶은 것 | 명령 |
 |---|---|
 | SQL 콘솔 열기 | `docker compose exec db psql -U grindaday` |
-| 테이블 목록 / 구조 | psql 안에서 `\dt` / `\d items` |
+| 테이블 목록 / 구조 | psql 안에서 `\dt` / `\d t_vocab_entries` |
 | 마이그레이션 기록 | `select version, description, success from flyway_schema_history;` |
-| jsonb 안쪽 조회 | `select title, note->>'meaning_ko' from items limit 5;` |
+| jsonb 안쪽 조회 | `select id, prompt->>'stem' from t_questions limit 5;` |
 | DB 완전 초기화 | `docker compose down -v` 후 `docker compose up -d` (볼륨 삭제 → 다음 기동 때 처음부터) |
 
 IntelliJ Ultimate의 Database 창으로도 붙을 수 있습니다: `localhost:5432`, DB·계정·비밀번호 모두 `grindaday`(개발용 기본값).
@@ -72,7 +72,7 @@ DB 접속 정보는 환경 변수 `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`
 
 ## 배포
 
-**웹 + API를 Docker 이미지 하나로 묶어 배포하는 방법은 [deployment.md](deployment.md)에 있습니다** (`Grind-A-Day-Deploy` 저장소).
+**웹 + API를 Docker 이미지 하나로 묶어 배포하는 방법은 [deployment.md](deploy/deployment.md)에 있습니다** (`Grind-A-Day-Deploy` 저장소).
 아래는 각각 따로 배포할 때의 방법입니다.
 
 ### 백엔드 jar 단독 실행
@@ -105,13 +105,17 @@ npm test                           # Grind-A-Day-Web/ — 프론트 엔진(채�
 
 ## 단어 데이터 수정
 
+원본 → SQL → DB 흐름과 상황별 방법은 [content-pipeline.md](db/content-pipeline.md)에 있습니다. 아직 운영 DB 가 없는 지금은 이렇게 합니다.
+
 ```bash
 # content/vocab_raw.json 수정 후, Grind-A-Day-API/ 에서
-node content/build-data.mjs        # 검증을 통과하면 src/main/resources/seed/*.json 재생성
-docker compose down -v && docker compose up -d      # DB를 비운다 (시드는 DB가 비어 있을 때만 들어가므로)
-./gradlew bootRun                  # 기동 시 새 시드가 DB에 들어감
+node content/build-data.mjs --force                 # 검증 통과 시 db/migration/V2__seed_content.sql 재생성
+docker compose down -v && docker compose up -d      # 개발 DB 를 비운다 (V2 가 이미 적용된 DB 는 체크섬이 달라 기동이 막히므로)
+./gradlew bootRun                                   # Flyway 가 V1 → 새 V2 를 적용
 ```
 
+> `--force` 없이 실행하면, V2 내용이 바뀔 때 생성기가 멈추고 이유를 알려 줍니다. 운영 DB 에 V2 가 적용된 뒤에는 V2 를 고치지 말고 새 마이그레이션(V3…)을 추가합니다.
+>
 > 학습을 시작한 뒤에는 단어를 중간에 넣거나 지우지 말고 **맨 뒤에 추가**하세요. id가 원본 순서로 매겨지기 때문에, 순서가 바뀌면 기존 기록이 다른 단어를 가리키게 됩니다.
 >
 > SRS 정책(`POLICY`)을 바꿨다면 웹 저장소의 `Grind-A-Day-Web/scripts/fixtures/study_policies.json`에도 복사해 두세요 (프론트 테스트용 사본).

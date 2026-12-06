@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1634" height="306" viewBox="0 0 1634 306" font-family="Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif" font-size="13">
+<rect width="1634" height="306" rx="12" fill="#ffffff"/>
+<path d="M282.0 99.0 H324.0 V75.0 H366.0" fill="none" stroke="#64748b" stroke-width="1.5"/>
+<line x1="296.0" y1="99.0" x2="282.0" y2="92.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="296.0" y1="99.0" x2="282.0" y2="99.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="296.0" y1="99.0" x2="282.0" y2="106.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="358.0" y1="69.0" x2="358.0" y2="81.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="353.0" y1="69.0" x2="353.0" y2="81.0" stroke="#64748b" stroke-width="1.5"/>
+<path d="M704.0 99.0 H662.0 V75.0 H620.0" fill="none" stroke="#64748b" stroke-width="1.5"/>
+<line x1="690.0" y1="99.0" x2="704.0" y2="92.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="690.0" y1="99.0" x2="704.0" y2="99.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="690.0" y1="99.0" x2="704.0" y2="106.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="628.0" y1="69.0" x2="628.0" y2="81.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="633.0" y1="69.0" x2="633.0" y2="81.0" stroke="#64748b" stroke-width="1.5"/>
+<path d="M980.0 75.0 H1022.0 V75.0 H1064.0" fill="none" stroke="#64748b" stroke-width="1.5"/>
+<line x1="994.0" y1="75.0" x2="980.0" y2="68.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="994.0" y1="75.0" x2="980.0" y2="75.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="994.0" y1="75.0" x2="980.0" y2="82.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="1056.0" y1="69.0" x2="1056.0" y2="81.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="1051.0" y1="69.0" x2="1051.0" y2="81.0" stroke="#64748b" stroke-width="1.5"/>
+<path d="M1377.0 99.0 H1335.0 V75.0 H1293.0" fill="none" stroke="#64748b" stroke-width="1.5"/>
+<line x1="1363.0" y1="99.0" x2="1377.0" y2="92.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="1363.0" y1="99.0" x2="1377.0" y2="99.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="1363.0" y1="99.0" x2="1377.0" y2="106.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="1301.0" y1="69.0" x2="1301.0" y2="81.0" stroke="#64748b" stroke-width="1.5"/>
+<line x1="1306.0" y1="69.0" x2="1306.0" y2="81.0" stroke="#64748b" stroke-width="1.5"/>
+<rect x="28.0" y="28" width="254" height="182" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+<path d="M28.0 36 a8 8 0 0 1 8 -8 H274.0 a8 8 0 0 1 8 8 V60 H28.0 Z" fill="#eef2ff"/>
+<line x1="28.0" y1="60" x2="282.0" y2="60" stroke="#cbd5e1" stroke-width="1"/>
+<text x="40.0" y="49" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-size="14" font-weight="700" fill="#1e3a8a">t_vocab_examples</text>
+<rect x="40.0" y="67.0" width="20" height="16" rx="4" fill="#fef3c7"/><text x="50.0" y="79.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#92400e">PK</text>
+<text x="94.0" y="79.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="600" fill="#0f172a">id</text>
+<text x="270.0" y="79.0" font-size="11" text-anchor="end" fill="#94a3b8">bigint</text>
+<rect x="40.0" y="91.0" width="20" height="16" rx="4" fill="#dbeafe"/><text x="50.0" y="103.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#1e40af">FK</text>
+<text x="94.0" y="103.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="600" fill="#0f172a">vocab_entry_id</text>
+<text x="270.0" y="103.0" font-size="11" text-anchor="end" fill="#94a3b8">bigint</text>
+<text x="94.0" y="127.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">type</text>
+<text x="270.0" y="127.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<text x="94.0" y="151.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">sentence</text>
+<text x="270.0" y="151.0" font-size="11" text-anchor="end" fill="#94a3b8">text</text>
+<text x="94.0" y="175.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">sentence_ko</text>
+<text x="270.0" y="175.0" font-size="11" text-anchor="end" fill="#94a3b8">text</text>
+<text x="94.0" y="199.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">blank</text>
+<text x="270.0" y="199.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<rect x="366.0" y="28" width="254" height="230" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+<path d="M366.0 36 a8 8 0 0 1 8 -8 H612.0 a8 8 0 0 1 8 8 V60 H366.0 Z" fill="#eef2ff"/>
+<line x1="366.0" y1="60" x2="620.0" y2="60" stroke="#cbd5e1" stroke-width="1"/>
+<text x="378.0" y="49" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-size="14" font-weight="700" fill="#1e3a8a">t_vocab_entries</text>
+<rect x="378.0" y="67.0" width="20" height="16" rx="4" fill="#fef3c7"/><text x="388.0" y="79.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#92400e">PK</text>
+<text x="432.0" y="79.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="600" fill="#0f172a">id</text>
+<text x="608.0" y="79.0" font-size="11" text-anchor="end" fill="#94a3b8">bigint</text>
+<text x="432.0" y="103.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">lemma</text>
+<text x="608.0" y="103.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<text x="432.0" y="127.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">part_of_speech</text>
+<text x="608.0" y="127.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<text x="432.0" y="151.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">meaning_ko</text>
+<text x="608.0" y="151.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<text x="432.0" y="175.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">collocation</text>
+<text x="608.0" y="175.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<text x="432.0" y="199.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">collocation_ko</text>
+<text x="608.0" y="199.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<text x="432.0" y="223.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">topic</text>
+<text x="608.0" y="223.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<text x="432.0" y="247.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">tip_ko</text>
+<text x="608.0" y="247.0" font-size="11" text-anchor="end" fill="#94a3b8">text</text>
+<rect x="704.0" y="28" width="276" height="86" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+<path d="M704.0 36 a8 8 0 0 1 8 -8 H972.0 a8 8 0 0 1 8 8 V60 H704.0 Z" fill="#eef2ff"/>
+<line x1="704.0" y1="60" x2="980.0" y2="60" stroke="#cbd5e1" stroke-width="1"/>
+<text x="716.0" y="49" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-size="14" font-weight="700" fill="#1e3a8a">t_question_vocab_entries</text>
+<rect x="716.0" y="67.0" width="20" height="16" rx="4" fill="#fef3c7"/><text x="726.0" y="79.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#92400e">PK</text>
+<rect x="739.0" y="67.0" width="20" height="16" rx="4" fill="#dbeafe"/><text x="749.0" y="79.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#1e40af">FK</text>
+<text x="770.0" y="79.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="600" fill="#0f172a">question_id</text>
+<text x="968.0" y="79.0" font-size="11" text-anchor="end" fill="#94a3b8">bigint</text>
+<rect x="716.0" y="91.0" width="20" height="16" rx="4" fill="#fef3c7"/><text x="726.0" y="103.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#92400e">PK</text>
+<rect x="739.0" y="91.0" width="20" height="16" rx="4" fill="#dbeafe"/><text x="749.0" y="103.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#1e40af">FK</text>
+<text x="770.0" y="103.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="600" fill="#0f172a">vocab_entry_id</text>
+<text x="968.0" y="103.0" font-size="11" text-anchor="end" fill="#94a3b8">bigint</text>
+<rect x="1064.0" y="28" width="229" height="230" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+<path d="M1064.0 36 a8 8 0 0 1 8 -8 H1285.0 a8 8 0 0 1 8 8 V60 H1064.0 Z" fill="#eef2ff"/>
+<line x1="1064.0" y1="60" x2="1293.0" y2="60" stroke="#cbd5e1" stroke-width="1"/>
+<text x="1076.0" y="49" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-size="14" font-weight="700" fill="#1e3a8a">t_questions</text>
+<rect x="1076.0" y="67.0" width="20" height="16" rx="4" fill="#fef3c7"/><text x="1086.0" y="79.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#92400e">PK</text>
+<text x="1130.0" y="79.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="600" fill="#0f172a">id</text>
+<text x="1281.0" y="79.0" font-size="11" text-anchor="end" fill="#94a3b8">bigint</text>
+<text x="1130.0" y="103.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">type</text>
+<text x="1281.0" y="103.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<text x="1130.0" y="127.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">answer_type</text>
+<text x="1281.0" y="127.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<text x="1130.0" y="151.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">prompt</text>
+<text x="1281.0" y="151.0" font-size="11" text-anchor="end" fill="#94a3b8">jsonb</text>
+<text x="1130.0" y="175.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">answer_key</text>
+<text x="1281.0" y="175.0" font-size="11" text-anchor="end" fill="#94a3b8">jsonb</text>
+<text x="1130.0" y="199.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">difficulty</text>
+<text x="1281.0" y="199.0" font-size="11" text-anchor="end" fill="#94a3b8">integer</text>
+<text x="1130.0" y="223.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">status</text>
+<text x="1281.0" y="223.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<text x="1130.0" y="247.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">version</text>
+<text x="1281.0" y="247.0" font-size="11" text-anchor="end" fill="#94a3b8">integer</text>
+<rect x="1377.0" y="28" width="229" height="134" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+<path d="M1377.0 36 a8 8 0 0 1 8 -8 H1598.0 a8 8 0 0 1 8 8 V60 H1377.0 Z" fill="#eef2ff"/>
+<line x1="1377.0" y1="60" x2="1606.0" y2="60" stroke="#cbd5e1" stroke-width="1"/>
+<text x="1389.0" y="49" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-size="14" font-weight="700" fill="#1e3a8a">t_explanations</text>
+<rect x="1389.0" y="67.0" width="20" height="16" rx="4" fill="#fef3c7"/><text x="1399.0" y="79.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#92400e">PK</text>
+<text x="1443.0" y="79.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="600" fill="#0f172a">id</text>
+<text x="1594.0" y="79.0" font-size="11" text-anchor="end" fill="#94a3b8">bigint</text>
+<rect x="1389.0" y="91.0" width="20" height="16" rx="4" fill="#dbeafe"/><text x="1399.0" y="103.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#1e40af">FK</text>
+<text x="1443.0" y="103.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="600" fill="#0f172a">question_id</text>
+<text x="1594.0" y="103.0" font-size="11" text-anchor="end" fill="#94a3b8">bigint</text>
+<text x="1443.0" y="127.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">type</text>
+<text x="1594.0" y="127.0" font-size="11" text-anchor="end" fill="#94a3b8">varchar</text>
+<text x="1443.0" y="151.5" font-family="'JetBrains Mono', Consolas, 'D2Coding', monospace" font-weight="400" fill="#0f172a">body</text>
+<text x="1594.0" y="151.0" font-size="11" text-anchor="end" fill="#94a3b8">text</text>
+<rect x="28" y="276" width="20" height="16" rx="4" fill="#fef3c7"/><text x="38" y="288" font-size="9.5" font-weight="700" text-anchor="middle" fill="#92400e">PK</text>
+<text x="54" y="288" font-size="11.5" fill="#64748b">기본키</text>
+<rect x="110.5" y="276" width="20" height="16" rx="4" fill="#dbeafe"/><text x="120.5" y="288" font-size="9.5" font-weight="700" text-anchor="middle" fill="#1e40af">FK</text>
+<text x="136.5" y="288" font-size="11.5" fill="#64748b">외래키</text>
+<line x1="193.0" y1="278" x2="193.0" y2="290" stroke="#64748b" stroke-width="1.5"/>
+<line x1="198.0" y1="278" x2="198.0" y2="290" stroke="#64748b" stroke-width="1.5"/>
+<line x1="189.0" y1="284" x2="237.0" y2="284" stroke="#64748b" stroke-width="1.5"/>
+<line x1="223.0" y1="284" x2="237.0" y2="277" stroke="#64748b" stroke-width="1.5"/>
+<line x1="223.0" y1="284" x2="237.0" y2="284" stroke="#64748b" stroke-width="1.5"/>
+<line x1="223.0" y1="284" x2="237.0" y2="291" stroke="#64748b" stroke-width="1.5"/>
+<text x="245.0" y="288" font-size="11.5" fill="#64748b">1 : N  (막대 쪽이 1, 갈래 쪽이 N)</text>
+<rect x="472.39" y="276" width="26" height="16" rx="4" fill="none" stroke="#94a3b8" stroke-dasharray="4 3"/>
+<text x="504.39" y="288" font-size="11.5" fill="#64748b">아직 없는 테이블 (3단계 예정)</text>
+</svg>

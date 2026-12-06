@@ -34,8 +34,8 @@
 자세한 내용은 [docs/](docs/README.md)에 있습니다.
 
 - [시작하기](docs/getting-started.md) — 실행, 빌드, 테스트
-- [아키텍처](docs/architecture.md) — 요청 흐름, 폴더 구조
+- [아키텍처](docs/design/architecture.md) — 요청 흐름, 폴더 구조
 - [API 명세](docs/api/README.md)
-- [도메인 모델](docs/domain-model.md)
+- [DB 문서 (테이블·관계도)](docs/db/README.md)
 - [로드맵](docs/roadmap.md)
 - [학습 노트](docs/study-notes/README.md)
