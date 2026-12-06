@@ -213,7 +213,7 @@ ul.notes b { color: var(--fg); }
         <thead><tr><th>서비스</th><th>이미지</th><th>바깥 포트</th><th>대수</th><th>헬스 체크</th><th>자원 상한</th></tr></thead>
         <tbody>
           <tr><th>web</th><td>grindaday-web</td><td>80 (<code>APP_PUBLISH</code>로 변경)</td><td>1</td><td><code>GET /</code></td><td>—</td></tr>
-          <tr><th>api</th><td>grindaday-api</td><td>없음</td><td>1~N (<code>--scale</code>)</td><td><code>GET /api/meta</code>, 첫 90초 유예</td><td>768m · CPU 1 (<code>API_MEM_LIMIT</code>, <code>API_CPUS</code>)</td></tr>
+          <tr><th>api</th><td>grindaday-api</td><td>없음</td><td>1~N (<code>--scale</code>)</td><td><code>GET /api/health</code> (DB 안 거침), 첫 90초 유예</td><td>768m · CPU 1 (<code>API_MEM_LIMIT</code>, <code>API_CPUS</code>)</td></tr>
           <tr><th>db</th><td>postgres:17-alpine</td><td>없음</td><td>1</td><td><code>pg_isready</code></td><td>—</td></tr>
         </tbody>
       </table>
@@ -249,14 +249,14 @@ cp .env.example .env    # .env 를 열어 DB_PASSWORD 를 긴 무작위 값으�
       <li><b>이미지 만들기</b> — API 테스트(Docker로 PostgreSQL을 띄워 검사), Web 테스트, 빌드, 이미지 4개. 처음에는 베이스 이미지 때문에 몇 분 걸립니다.
         <pre>bash build.sh
 docker images | grep grindaday   # base-api, base-web, api, web 4종</pre></li>
-      <li><b>API 1대로 먼저 띄우기</b> — 빈 DB에 Flyway가 테이블을 만들고 시드를 넣습니다. 처음부터 여러 대로 띄우면 시드를 동시에 넣다 충돌하므로 반드시 1대로 시작합니다.
+      <li><b>띄우기</b> — 빈 DB에 Flyway가 V1(테이블)과 V2(콘텐츠 데이터)를 실행합니다. Flyway는 DB 잠금을 잡으므로 api 여러 대가 동시에 떠도 한 대만 실행하고 나머지는 기다립니다.
         <pre>docker compose up -d
 docker compose ps                # db, api, web 이 모두 (healthy) 가 될 때까지 (1~2분)
-docker compose logs api | grep "콘텐츠 시드 완료"</pre></li>
+docker compose logs api | grep "Successfully applied"</pre></li>
       <li><b>확인</b>
         <pre>curl -i http://localhost/api/meta      # 200 OK, X-Upstream 헤더
 브라우저에서 http://localhost</pre></li>
-      <li><b>(선택) API 늘리기</b> — 시드가 끝난 뒤에 늘리고, nginx가 새 목록을 읽도록 web을 재시작합니다.
+      <li><b>(선택) API 늘리기</b> — 늘린 뒤 nginx가 새 목록을 읽도록 web을 재시작합니다.
         <pre>docker compose up -d --scale api=3
 docker compose restart web
 for i in 1 2 3 4 5 6; do curl -s -o /dev/null -D - http://localhost/api/meta | grep -i x-upstream; done</pre></li>
@@ -285,7 +285,7 @@ docker compose restart web</td><td class="why">이전 태그 이미지가 남아
           <tr><th>중지 / 다시 시작</th><td class="cmd">docker compose stop
 docker compose start</td><td class="why">컨테이너를 지우지 않고 멈춤. PC를 껐다 켜도 restart: unless-stopped라 Docker가 켜지면 다시 뜸</td></tr>
           <tr><th>내리기</th><td class="cmd">docker compose down</td><td class="why">컨테이너 삭제. DB 데이터(pgdata 볼륨)는 남음</td></tr>
-          <tr><th>DB까지 초기화</th><td class="cmd">docker compose down -v</td><td class="why">볼륨 삭제 → 다음 up 때 Flyway·시드부터 다시. 학습 기록도 사라짐</td></tr>
+          <tr><th>DB까지 초기화</th><td class="cmd">docker compose down -v</td><td class="why">볼륨 삭제 → 다음 up 때 Flyway 가 V1부터 다시. 학습 기록도 사라짐</td></tr>
           <tr><th>DB 들여다보기</th><td class="cmd">docker compose exec db psql -U grindaday</td><td class="why"><code>\dt</code>, <code>select count(*) from items;</code></td></tr>
           <tr><th>컨테이너 안 보기</th><td class="cmd">docker compose exec api bash
 docker compose exec web bash</td><td class="why">api는 app 계정으로 들어감</td></tr>
@@ -306,8 +306,7 @@ bash build.sh</td><td class="why">JRE·nginx 보안 패치 등. 새 태그로 �
           <tr><th><code>failed to connect to the docker API ... dockerDesktopLinuxEngine</code></th><td>Docker Desktop 앱이 실행되지 않아 엔진이 꺼져 있음 (<code>docker</code> 명령만 설치된 상태)</td><td>Docker Desktop 실행 → 왼쪽 아래 "Engine running" 확인 → <code>docker info</code>가 통하면 다시 실행. <code>build.sh</code>는 이 경우 시작하자마자 멈춤</td></tr>
           <tr><th>API 테스트가 <code>up-to-date</code> / <code>skipped</code></th><td>Gradle이 지난 결과(Docker 없을 때 skipped)를 재사용</td><td><code>build.sh</code>는 <code>cleanTest</code>로 매번 다시 돌리고, skipped가 있으면 멈춤</td></tr>
           <tr><th>화면은 뜨는데 API가 502</th><td>api를 새로 띄워 IP가 바뀌었는데 nginx가 옛 IP를 가지고 있음</td><td><code>docker compose restart web</code></td></tr>
-          <tr><th>api가 계속 unhealthy / 재시작</th><td>DB 접속 실패, Flyway 실패, 시드 중복</td><td><code>docker compose logs api</code>로 첫 에러 확인</td></tr>
-          <tr><th>여러 대로 처음 띄웠더니 일부 api가 죽음</th><td>빈 DB에 시드를 동시에 넣다가 기본키 중복</td><td><code>down -v</code> 후 1대로 시작 → 시드 완료 뒤 scale</td></tr>
+          <tr><th>api가 계속 unhealthy / 재시작</th><td>DB 접속 실패, Flyway 실패 (예: 적용된 마이그레이션 파일이 바뀌어 체크섬 불일치)</td><td><code>docker compose logs api</code>로 첫 에러 확인</td></tr>
           <tr><th><code>DB_PASSWORD 를 .env 에 설정하세요</code></th><td><code>.env</code> 없음</td><td><code>cp .env.example .env</code> 후 값 입력</td></tr>
           <tr><th>비밀번호를 바꿨더니 DB 접속 실패</th><td>DB 비밀번호는 볼륨이 처음 생길 때만 적용</td><td>psql에서 <code>ALTER USER</code>로 바꾸거나 <code>down -v</code></td></tr>
           <tr><th>80 포트 사용 중</th><td>다른 프로그램이 80을 씀</td><td><code>.env</code>에 <code>APP_PUBLISH=8000</code> → http://localhost:8000</td></tr>
@@ -335,7 +334,7 @@ bash build.sh</td><td class="why">JRE·nginx 보안 패치 등. 새 태그로 �
         </tbody>
       </table>
     </div>
-    <p class="lead">설계 이유와 학습 내용은 API 저장소 <code>docs/deployment.md</code>, 로드밸런서 실습 계획은 <code>docs/roadmap.md</code>의 5-1에 있습니다.</p>
+    <p class="lead">설계 이유와 학습 내용은 API 저장소 <code>docs/deploy/deployment.md</code>, 로드밸런서 실습 계획은 <code>docs/roadmap.md</code>의 5-1에 있습니다.</p>
   </section>
 </div>
 </body>

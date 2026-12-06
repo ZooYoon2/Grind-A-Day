@@ -52,8 +52,11 @@ services:
     mem_limit: ${API_MEM_LIMIT:-768m}
     cpus: ${API_CPUS:-1.0}
     healthcheck:
-      # start_period: 첫 기동의 Flyway·시드 적재 시간 동안은 실패를 세지 않음
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/api/meta"]
+      # 헬스체크: Docker 가 interval 마다 이 명령을 컨테이너 안에서 실행한다. 성공(종료 코드 0)이면 healthy.
+      #  /api/health 는 파일도 DB 도 보지 않고 바로 {"status":"UP"} 을 준다 → "이 api 컨테이너가 살아서 요청을 받는다"만 확인.
+      #  web 은 api 가 healthy 가 된 뒤에 뜬다.
+      # start_period: 첫 기동의 Flyway 마이그레이션(테이블 + 콘텐츠 데이터) 시간 동안은 실패를 세지 않음
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/api/health"]
       interval: 15s
       timeout: 5s
       retries: 3

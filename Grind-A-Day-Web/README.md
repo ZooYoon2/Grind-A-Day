@@ -29,17 +29,18 @@ npm run preview  # http://localhost:4173
 
 ```
 Grind-A-Day-API/content/vocab_raw.json   단어 원본 (API 저장소에 있음, 이 저장소 밖)
-Grind-A-Day-API/content/build-data.mjs   원본 → 스키마 JSON 변환 + 검증 → Grind-A-Day-API/src/main/resources/seed/ (백엔드가 DB에 적재)
+Grind-A-Day-API/content/build-data.mjs   원본 → 검증 → Flyway 마이그레이션 SQL (백엔드가 기동 시 DB에 적재)
+                                         상세: Grind-A-Day-API/docs/db/content-pipeline.md
 scripts/selftest.ts         엔진 테스트 (scripts/fixtures/study_policies.json 사용)
-(API 응답 = seed 파일과 같은 모양)
-  items.json                = items            (단어 + 학습 노트: 뜻, 연어, 예문 2개, 팁)
-  questions.json            = questions        (format, answer_type, prompt=공개, answer_key=정답)
-  question_items.json       = question_items
-  explanations.json         = explanations
-  study_policies.json       = study_policies   (기존 stage_rule / stage_test 가 params 로)
-  collections.json          = collections      (Day 묶음)
-  collection_items.json     = collection_items
-  meta.json                 생성 시각, 개수
+(API 응답 = DB 테이블과 같은 모양)
+  /api/items                = items            (단어 + 학습 노트: 뜻, 연어, 예문 2개, 팁)
+  /api/questions            = questions        (format, answer_type, prompt=공개, answer_key=정답)
+  /api/question-items       = question_items
+  /api/explanations         = explanations
+  /api/study-policies       = study_policies   (기존 stage_rule / stage_test 가 params 로)
+  /api/collections          = collections      (Day 묶음)
+  /api/collection-items     = collection_items
+  /api/meta                 개수
 src/engine/                 화면과 무관한 로직 (나중에 서버로 옮길 부분)
   grader.ts                 Grader: answer_type별 채점, 오타 1글자 = near_miss, 8초 초과 = slow_correct
   scheduler.ts              Scheduler: 단계 전이, 오늘 큐 (복습 상한, 신규 한도, 밀린 복습 중단, 난적 상한)
@@ -63,13 +64,13 @@ src/pages/                  홈, 학습, 단어장, 기록, 설정
 | 5 | +30일 | 새 예문 빈칸, 한 문장 말하기 | 3 | 4 |
 | 6 | +60일 | 새 예문 빈칸 → 통과 시 장기 기억 | 4 | 5 |
 
-숫자를 바꾸려면 `../content/build-data.mjs`의 `POLICY`를 고치고 저장소 루트에서 `node content/build-data.mjs` (테스트용 사본 `scripts/fixtures/study_policies.json`도 갱신).
+숫자를 바꾸려면 API 저장소 `content/build-data.mjs`의 `POLICY`를 고칩니다. 이미 적용된 DB에 반영하는 방법은 API 저장소 `docs/db/content-pipeline.md`를 보세요 (테스트용 사본 `scripts/fixtures/study_policies.json`도 갱신).
 한 단계에 시험이 여러 개면 가장 나쁜 결과로 판정합니다 (wrong > near_miss > slow_correct > correct). 말하기는 채점하지 않습니다.
 세션 안에서 틀린 카드는 끝에 다시 나오지만(최대 2번) 단계는 바뀌지 않습니다.
 
 ## 단어 고치기 · 추가
 
-저장소 루트의 `content/vocab_raw.json`을 고치고 `node content/build-data.mjs`를 실행하면 검증(예문 길이, 빈칸이 예문에 있는지, 오답 보기 중복·정답 포함 여부, 단어 중복)을 통과해야만 변환됩니다.
+API 저장소의 `content/vocab_raw.json`을 고치고 `node content/build-data.mjs`를 실행하면 검증(예문 길이, 빈칸이 예문에 있는지, 오답 보기 중복·정답 포함 여부, 단어 중복)을 통과해야만 변환됩니다. 절차는 API 저장소 `docs/db/content-pipeline.md`.
 
 ```json
 {"day": 1, "word": "reserve", "pos": "verb", "meaning_ko": "예약하다", "topic": "restaurant",
@@ -92,6 +93,6 @@ src/pages/                  홈, 학습, 단어장, 기록, 설정
 
 ## 정식 서비스로 옮길 때
 
-- 콘텐츠 JSON → 백엔드가 기동 시 같은 이름의 테이블로 INSERT (id 유지) — 완료
+- 콘텐츠 → 백엔드 DB 테이블로 이전 (id 유지, Flyway 마이그레이션) — 완료
 - `src/engine/grader.ts`, `scheduler.ts` → 서버 채점·스케줄 로직으로 이동 (순수 함수라 그대로 사용 가능)
 - 지금은 `answer_key`가 API 응답에 들어 있어 브라우저에서 보입니다. 서비스에서는 API가 `answer_key`를 내려주지 않고 서버에서 채점하세요.

@@ -3,13 +3,17 @@ import type { Index } from '../engine/data';
 import { grade, worst, type GradeResult } from '../engine/grader';
 import { newProgress, planToday, transition, USER_ID, type CardTask } from '../engine/scheduler';
 import { store } from '../engine/storage';
-import type { Attempt, Outcome, Session, Settings } from '../engine/types';
+import type { Attempt, Format, Outcome, Session, Settings } from '../engine/types';
+import { interleave, pickFormats } from '../engine/order';
 import { QuestionView, type AnswerPayload } from '../components/QuestionView';
 import { highlight } from '../components/WordCard';
 import { CardDeck } from '../components/CardDeck';
 import { speak } from '../engine/speech';
 
-interface Task extends CardTask { retry: number }
+/** 카드 = 한 단어의 한 회차 (retry마다 새 카드) */
+interface Card extends CardTask { key: string; retry: number }
+/** 출제 단위 = 카드의 문제 하나. 큐에서는 단어끼리 섞여 나온다 */
+interface QItem { itemId: number; format: Format; card: Card }
 interface Feedback { res: GradeResult; explanation: string }
 
 const LABEL: Record<Outcome, string> = {
@@ -20,28 +24,37 @@ export function Study({ index, settings, today, mode, onExit }: {
   index: Index; settings: Settings; today: string; mode: 'all' | 'review'; onExit: () => void;
 }) {
   const policy = index.ds.policies[0];
+  // 카드별 진행 상태: 받은 결과들, 아직 안 푼 문제 수
+  const cardState = useRef(new Map<string, { outcomes: Outcome[]; left: number }>());
+  const cardQuestions = (c: Card): QItem[] => {
+    cardState.current.set(c.key, { outcomes: [], left: c.formats.length });
+    return c.formats.map((format) => ({ itemId: c.itemId, format, card: c }));
+  };
   const initial = useMemo(() => {
     const plan = planToday(index.ds, store.progress(), settings, today);
-    // 순서: 새 단어 퀴즈 → 복습 퀴즈 (새 단어는 먼저 카드 덱으로 공부)
-    const tasks: Task[] = [...(mode === 'all' ? plan.news : []), ...plan.reviews].map((t) => ({ ...t, retry: 0 }));
-    return tasks;
+    // 새 단어(먼저 카드 덱으로 공부) + 복습을 문제 단위로 섞는다. 같은 단어는 연달아 나오지 않게.
+    const cards: Card[] = [...(mode === 'all' ? plan.news : []), ...plan.reviews]
+      .map((t) => ({
+        ...t, key: `${t.itemId}#0`, retry: 0,
+        formats: pickFormats(t.formats, (f) => !!index.q(t.itemId, f)),
+      }));
+    return { cards, questions: interleave(cards.flatMap(cardQuestions)) };
   }, []);
 
-  const [queue, setQueue] = useState<Task[]>(initial);
+  const [queue, setQueue] = useState<QItem[]>(initial.questions);
   const [pos, setPos] = useState(0);
-  const newItems = useMemo(() => initial.filter((t) => t.isNew).map((t) => index.item.get(t.itemId)!), []);
+  const newItems = useMemo(() => initial.cards.filter((t) => t.isNew).map((t) => index.item.get(t.itemId)!), []);
   const [phase, setPhase] = useState<'cards' | 'quiz'>(newItems.length ? 'cards' : 'quiz');
-  const [step, setStep] = useState<number>(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [chosen, setChosen] = useState<string | undefined>();
-  const outcomes = useRef<Outcome[]>([]);
   const stats = useRef({ correct: 0, wrong: 0, newDone: 0, reviewDone: 0 });
   const session = useRef<Session | null>(null);
   const nextAttemptId = useRef((store.attempts().at(-1)?.id ?? 0) + 1);
 
   const advanceRef = useRef<() => void>(() => {});
   const feedbackSeq = useRef(0);
-  const task = queue[pos];
+  const cur = queue[pos];
+  const task = cur?.card;
   const done = pos >= queue.length;
 
   // Enter로 다음
@@ -71,15 +84,7 @@ export function Study({ index, settings, today, mode, onExit }: {
     store.saveSessions(store.sessions().map((x) => (x.id === s.id ? s : x)));
   }
 
-  // 카드(문제 묶음)가 바뀌면 첫 시험부터
-  useEffect(() => {
-    if (!task) return;
-    outcomes.current = [];
-    setFeedback(null);
-    setStep(0);
-  }, [pos, queue.length === 0]);
-
-  if (!initial.length) {
+  if (!initial.questions.length) {
     return (
       <div className="page center">
         <h2>오늘 할 학습이 없어요 🎉</h2>
@@ -119,7 +124,7 @@ export function Study({ index, settings, today, mode, onExit }: {
         <div className="study-top">
           <button className="ghost sm" onClick={() => { closeSession(); onExit(); }}>✕ 그만하기</button>
           <span className="badge new">새 단어 {newItems.length}개</span>
-          {queue.length > newItems.length && <span className="muted sm">복습 {queue.length - newItems.length}개는 퀴즈 뒤에</span>}
+          {initial.cards.length > newItems.length && <span className="muted sm">복습 {initial.cards.length - newItems.length}개도 퀴즈에 섞여 나와요</span>}
         </div>
         <CardDeck items={newItems} ttsRate={settings.tts_rate} onDone={finishCards} />
       </div>
@@ -127,8 +132,8 @@ export function Study({ index, settings, today, mode, onExit }: {
   }
 
   const item = index.item.get(task.itemId)!;
-  const format = task.formats[step];
-  const q = format ? index.q(task.itemId, format) : undefined;
+  const format = cur.format;
+  const q = index.q(task.itemId, format);
 
   function answer(a: AnswerPayload) {
     if (!q || feedback) return;
@@ -146,14 +151,10 @@ export function Study({ index, settings, today, mode, onExit }: {
       },
       response_ms: a.responseMs, created_at: new Date().toISOString(),
     };
-    outcomes.current.push(res.outcome);
     if (res.outcome === 'correct' || res.outcome === 'slow_correct') stats.current.correct++;
     else if (res.outcome !== 'ungraded') stats.current.wrong++;
 
-    const isLast = step === task.formats.length - 1;
-    let stageAfter: number | null = null;
-    if (isLast && task.retry === 0) stageAfter = finalizeCard();
-    row.grade_detail.stage_after = stageAfter;
+    row.grade_detail.stage_after = completeQuestion(res.outcome);
     store.appendAttempts([row]);
 
     if (res.outcome === 'ungraded') { advance(); return; }
@@ -166,11 +167,33 @@ export function Study({ index, settings, today, mode, onExit }: {
     }
   }
 
-  /** 단계 판정 (마지막 시험 직후 1회). 반환: stage_after */
-  function finalizeCard(): number {
+  /**
+   * 현재 문제를 카드에 반영. 카드의 마지막 문제였다면 단계 판정 + (틀렸으면) 재출제 예약.
+   * 반환: 단계가 바뀐 경우 stage_after, 아니면 null
+   */
+  function completeQuestion(outcome: Outcome | null): number | null {
+    const st = cardState.current.get(task.key)!;
+    if (outcome) st.outcomes.push(outcome);
+    st.left--;
+    if (st.left > 0) return null;
+    const w = worst(st.outcomes);
+    // 틀린 카드는 남은 문제들 사이에 다시 섞어 재출제 (단계 변동 없음, 최대 2회)
+    if ((w === 'wrong' || w === 'near_miss') && task.retry < 2) {
+      const graded = task.formats.filter((f) => index.q(task.itemId, f)?.answer_type !== 'ungraded');
+      const again: Card = {
+        ...task, isNew: false, formats: graded.length ? graded : task.formats,
+        retry: task.retry + 1, key: `${task.itemId}#${task.retry + 1}`,
+      };
+      const at = pos;
+      setQueue((qq) => [...qq.slice(0, at + 1), ...interleave([...qq.slice(at + 1), ...cardQuestions(again)], task.itemId)]);
+    }
+    return task.retry === 0 ? finalizeCard(w) : null;
+  }
+
+  /** 단계 판정 (카드의 마지막 문제 직후 1회). 반환: stage_after */
+  function finalizeCard(result: Outcome): number {
     const all = store.progress();
     const p = all[task.itemId] ?? newProgress(task.itemId, policy, today);
-    const result = worst(outcomes.current);
     const next = transition(p, result, policy, settings, today, new Date());
     all[task.itemId] = next;
     store.saveProgress(all);
@@ -181,13 +204,7 @@ export function Study({ index, settings, today, mode, onExit }: {
   function advance() {
     feedbackSeq.current++;
     setFeedback(null);
-    if (step < task.formats.length - 1) { setStep(step + 1); return; }
-    // 카드 끝: 틀린 카드는 세션 끝에 재출제 (단계 변동 없음, 최대 2회)
-    const w = worst(outcomes.current);
-    if ((w === 'wrong' || w === 'near_miss') && task.retry < 2) {
-      const graded = task.formats.filter((f) => index.q(task.itemId, f)?.answer_type !== 'ungraded');
-      setQueue((qq) => [...qq, { ...task, isNew: false, formats: graded.length ? graded : task.formats, retry: task.retry + 1 }]);
-    }
+    setChosen(undefined);
     setPos((x) => x + 1);
   }
   advanceRef.current = advance;
@@ -226,7 +243,7 @@ export function Study({ index, settings, today, mode, onExit }: {
           )}
         </>
       ) : (
-        <div className="page center"><p>문제를 찾을 수 없어요 ({format})</p><button onClick={advance}>건너뛰기</button></div>
+        <div className="page center"><p>문제를 찾을 수 없어요 ({format})</p><button onClick={() => { completeQuestion(null); advance(); }}>건너뛰기</button></div>
       )}
     </div>
   );

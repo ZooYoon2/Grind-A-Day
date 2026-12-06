@@ -22,11 +22,6 @@
 
 > 상태: ✅ 구현 완료 · 🚧 작업 중 · ⬜ 미구현
 
-### 기타
-| 상태 | Method | URL | 설명 |
-|:-:|---|---|---|
-| ✅ | GET | `/hello` | 서버 동작 확인 |
-
 ### 학습 콘텐츠 조회 — [content.md](content.md) (1단계)
 | 상태 | Method | URL | 설명 |
 |:-:|---|---|---|
@@ -37,7 +32,12 @@
 | ✅ | GET | `/api/study-policies` | SRS 단계 규칙 |
 | ✅ | GET | `/api/collections` | Day 묶음 |
 | ✅ | GET | `/api/collection-items` | Day ↔ 단어 연결 |
-| ✅ | GET | `/api/meta` | 데이터 메타 정보 |
+| ✅ | GET | `/api/meta` | 콘텐츠 개수 (웹 설정 화면) |
+
+### 운영
+| 상태 | Method | URL | 설명 |
+|:-:|---|---|---|
+| ✅ | GET | `/api/health` | 헬스체크 전용. 파일·DB 를 보지 않고 바로 `{"status":"UP"}` (200). 배포 compose 가 15초마다 호출 ([glossary.md](../design/glossary.md)) |
 
 ### 채점 (2단계, 계획)
 | 상태 | Method | URL | 설명 |

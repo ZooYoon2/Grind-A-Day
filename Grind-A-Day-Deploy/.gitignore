@@ -2,3 +2,6 @@
 /artifacts/
 # 비밀번호 등 서버별 설정
 .env
+
+# DB 백업 (pg_dump 결과, 데이터가 들어 있으므로 커밋하지 않음)
+backups/

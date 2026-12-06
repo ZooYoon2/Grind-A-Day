@@ -10,14 +10,19 @@ Grind-A-Day의 웹과 API를 Docker 이미지로 묶어 배포하는 저장소�
 | `app/web/Dockerfile`, `app/web/nginx.conf` | 앱 `grindaday-web:<버전>` — 웹 파일 + nginx 설정 (`/` → 파일, `/api` → api 컨테이너들로 분산) |
 | `build.sh` | API(`../Grind-A-Day-API`)와 Web(`../Grind-A-Day-Web`) 빌드 → `artifacts/` → 이미지 |
 | `docker-compose.yml` | 운영 구성: `web` + `api` + `db` |
+| `backup.sh`, `restore.sh` | DB 백업(`pg_dump` → `backups/`), 복원 테스트(`--test`), 복원 |
 
 ```bash
 cp .env.example .env                  # DB_PASSWORD 채우기
 bash build.sh
 docker compose up -d                  # http://localhost
 docker compose up -d --scale api=3    # API 3대 → 이후 docker compose restart web
+
+./backup.sh                           # DB 백업 → backups/grindaday-<날짜>.dump
+./restore.sh --test backups/<파일>    # 임시 컨테이너에 복원해 보기 (운영 DB 는 그대로)
+./restore.sh backups/<파일>           # 운영 DB 를 그 시점으로 되돌리기
 ```
 
 운영 구조 그림과 운용 명령 모음: [docs/deploy-architecture.pdf](docs/deploy-architecture.pdf) (원본 `docs/deploy-architecture.html`)
 
-설계 이유는 API 저장소 `Grind-A-Day-API/docs/deployment.md`에 있습니다.
+설계 이유는 API 저장소 `Grind-A-Day-API/docs/deploy/deployment.md`, 백업은 `Grind-A-Day-API/docs/db/backup.md`에 있습니다.

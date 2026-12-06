@@ -55,7 +55,7 @@ export interface Dataset {
   policies: StudyPolicy[];
   collections: Collection[];
   collectionItems: CollectionItem[];
-  meta: { schema_version: number; generated_at: string; counts: Record<string, number> };
+  meta: { counts: Record<string, number> };   // GET /api/meta — 개수는 서버가 DB 에서 센다
 }
 
 // ---------- 사용자 데이터 (localStorage) ----------

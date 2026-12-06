@@ -1,5 +1,8 @@
 # 아키텍처
 
+이 프로젝트가 어떤 조각으로 되어 있고 어떻게 동작하는지 설명하는 중심 문서입니다.
+용어는 [glossary.md](glossary.md), 콘텐츠 데이터 흐름은 [content-pipeline.md](../db/content-pipeline.md), "왜 이렇게 했나"는 [decisions.md](decisions.md)에 있습니다.
+
 ## 전체 구조 — 클라이언트와 API 서버의 완전 분리
 
 ```
@@ -25,17 +28,17 @@
 
 - **백엔드는 API 서버만 한다.** 화면이 무엇이든(웹, 안드로이드, 다른 클라이언트) 같은 API를 쓴다.
 - **프론트엔드는 별도 정적 사이트다.** 자기 포트로 뜨고, 자기 방식으로 배포한다. 백엔드 주소는 환경 변수 `VITE_API_BASE_URL`로 받는다.
-- 둘은 **URL + HTTP 메서드 + JSON 모양**(= API 명세, [api/](api/README.md))만 공유한다. 서로의 빌드 도구·코드를 모른다.
-- 개발 중에는 웹 프론트와 API의 출처(origin)가 다르므로 **CORS 설정이 필요**하다 → [frontend-api-guide.md](frontend-api-guide.md#4-두-서버가-연결되는-방식-cors)
-- 배포 이미지(`Grind-A-Day-Deploy`)에서는 nginx가 웹 파일과 `/api`를 같은 출처로 묶으므로 CORS가 필요 없다 → [deployment.md](deployment.md)
+- 둘은 **URL + HTTP 메서드 + JSON 모양**(= API 명세, [api/](../api/README.md))만 공유한다. 서로의 빌드 도구·코드를 모른다.
+- 개발 중에는 웹 프론트와 API의 출처(origin)가 다르므로 **CORS 설정이 필요**하다 → [frontend-guide.md](../api/frontend-guide.md#4-두-서버가-연결되는-방식-cors)
+- 배포 이미지(`Grind-A-Day-Deploy`)에서는 nginx가 웹 파일과 `/api`를 같은 출처로 묶으므로 CORS가 필요 없다 → [deployment.md](../deploy/deployment.md)
 
 | 구성 요소 | 개발 | 배포 | 빌드 도구 |
 |---|---|---|---|
 | 백엔드 API | `./gradlew bootRun` → `:8080` | jar 실행 (`PORT`, `APP_CORS_ALLOWED_ORIGINS` 환경 변수) | Gradle |
 | 웹 프론트 | `npm run dev` → `:5173` | `npm run build` → `dist/`를 정적 호스팅에 업로드 | npm / Vite |
-| 콘텐츠 변환 | `node content/build-data.mjs` | — (결과 `seed/`가 백엔드에 포함됨) | Node 내장만 |
+| 콘텐츠 변환 | `node content/build-data.mjs` (콘텐츠를 고칠 때만) | — (결과 `V2__seed_content.sql`이 jar 에 포함됨) | Node 내장만 |
 | DB | `docker compose up -d` (이 저장소) → `:5432` | Deploy 저장소 compose의 `db` 컨테이너 | Docker |
-| 배포 이미지 | — | `Grind-A-Day-Deploy/build.sh` → `grindaday-web`(nginx) + `grindaday-api`(Spring, 여러 대 가능) ([deployment.md](deployment.md)) | Docker |
+| 배포 이미지 | — | `Grind-A-Day-Deploy/build.sh` → `grindaday-web`(nginx) + `grindaday-api`(Spring, 여러 대 가능) ([deployment.md](../deploy/deployment.md)) | Docker |
 
 ## 계층별 역할
 
@@ -47,6 +50,27 @@
 | Entity | DB 테이블과 1:1 매핑되는 객체 | API 응답으로 직접 나가는 것 (→ DTO 사용) |
 | DTO | API 요청·응답 모양 (프론트 `types.ts`와 일치) | DB 매핑 |
 | Config | 횡단 설정 (CORS 등) — `common/` | 기능 로직 |
+| 마이그레이션 (Flyway) | 테이블 생성·변경, 콘텐츠 초기 데이터 — `db/migration/V*.sql` | 앱 실행 중의 읽기·쓰기 |
+
+## 서버가 뜰 때 일어나는 일
+
+`./gradlew bootRun`이나 컨테이너 시작으로 api 가 뜰 때의 순서입니다. 요청을 받기 **전에** DB 가 준비됩니다.
+
+```
+① JVM 시작, application.properties + 환경 변수 읽기
+② DataSource — PostgreSQL 에 연결 (DB_HOST, DB_PORT …). 실패하면 여기서 종료
+③ Flyway — DB 잠금을 잡고 flyway_schema_history 확인
+            적용 안 된 V*.sql 만 번호 순서대로 실행    빈 DB: V1 테이블 7개 → V2 콘텐츠 데이터
+            적용된 파일의 체크섬이 다르면 종료         (자세히: content-pipeline.md)
+④ Hibernate — 엔티티와 테이블 모양 비교 (ddl-auto=validate). 다르면 종료
+⑤ 빈 생성 — Controller, Repository, CorsConfig …
+⑥ Tomcat 이 :8080 을 열고 요청을 받기 시작
+⑦ (운영 compose) Docker 헬스체크가 /api/health 200 을 확인 → healthy → web(nginx) 시작
+```
+
+- ③에서 잠금을 잡으므로 api 가 여러 대 동시에 떠도 마이그레이션은 한 번만 실행됩니다.
+- 앱 코드에는 데이터를 넣는 부분이 없습니다. 콘텐츠 테이블은 읽기만 합니다.
+- 기동이 실패하면 첫 에러 로그가 ②·③·④ 중 어디인지 보면 원인이 좁혀집니다.
 
 ## 저장소와 폴더 구조
 
@@ -60,16 +84,17 @@ Grind-A-Day/                      # 작업 공간 (Git 아님). AI 작업은 여
 │   ├── gradlew / gradlew.bat     #    Gradle Wrapper
 │   ├── src/main/kotlin/io/github/EZoo/GrindADay/
 │   │   ├── GrindADayApplication.kt   # 진입점 (@SpringBootApplication)
-│   │   ├── HelloController.kt        # 동작 확인용 GET /hello
 │   │   ├── common/CorsConfig.kt      # CORS 허용 출처 (app.cors.allowed-origins)
-│   │   └── content/                  # 학습 콘텐츠 조회 (1단계)
+│   │   ├── common/HealthController.kt # GET /api/health — 헬스체크 전용, DB 안 거침
+│   │   └── content/                  # 학습 콘텐츠 조회 (1단계): Entities, Repositories, Controller(+DTO)
 │   ├── src/main/resources/
 │   │   ├── application.properties    # 서버 설정 (포트, DB, JPA, CORS)
-│   │   ├── db/migration/V*.sql       # Flyway 스키마 마이그레이션 (테이블은 여기서만 만든다)
-│   │   └── seed/*.json               # 초기 데이터 (content/가 생성) → DB가 비어 있을 때 적재
+│   │   └── db/migration/             # Flyway 마이그레이션 (테이블·초기 데이터는 여기서만 만든다)
+│   │       ├── V1__schema.sql            # 콘텐츠 테이블 7개 (직접 작성)
+│   │       └── V2__seed_content.sql      # 콘텐츠 초기 데이터 (content/ 생성기가 만듦, 직접 고치지 않음)
 │   ├── src/test/kotlin/...           # 테스트 (Testcontainers 로 진짜 PostgreSQL)
 │   ├── docker-compose.yml        #    개발용 PostgreSQL
-│   ├── content/                  #    학습 콘텐츠 원본(vocab_raw.json)과 변환기(build-data.mjs) → seed/
+│   ├── content/                  #    콘텐츠 원본(vocab_raw.json)과 생성기(build-data.mjs) → V2__seed_content.sql
 │   └── docs/                     #    설계·API 명세·학습 문서 (모든 클라이언트가 보는 기준)
 │
 ├── Grind-A-Day-Deploy/           # ── 저장소 ③ 배포 이미지. base/{api,web} + app/{api,web}, build.sh, 운영 compose (web·api·db)
@@ -89,7 +114,7 @@ Grind-A-Day/                      # 작업 공간 (Git 아님). AI 작업은 여
 
 | 저장소 | 누구 것인가 | 다른 쪽에 의존하는가 |
 |---|---|---|
-| `Grind-A-Day-API` | 백엔드 (포트폴리오 본체) | 없음. `seed/*.json`이 git에 있어 Node 없이도 기동 가능 |
+| `Grind-A-Day-API` | 백엔드 (포트폴리오 본체) | 없음. 생성된 `V2__seed_content.sql`이 git에 있어 Node 없이도 빌드·기동 가능 |
 | `Grind-A-Day-Web` | 웹 클라이언트 | 백엔드 **주소**와 **API 명세**만 앎. API 저장소 파일을 읽지 않음 |
 
 - 실행·배포 단위가 다르면 저장소도 나눈다. 각 저장소는 자기 일정대로 빌드·배포·버전 관리를 한다.
@@ -111,11 +136,11 @@ Grind-A-Day/                      # 작업 공간 (Git 아님). AI 작업은 여
 
 | 로직 | 현재 위치 | 최종 위치 | 단계 |
 |---|---|---|---|
-| 콘텐츠 데이터 | DB + 조회 API (`content/`) | — | 1 |
+| 콘텐츠 데이터 | DB (Flyway V2 로 적재) + 조회 API (`content/`) | — | 1 |
 | 채점 | 브라우저 `grader.ts` | 서버 Service | 2 |
 | SRS 스케줄 | 브라우저 `scheduler.ts` | 서버 Service | 3 |
 | 학습 기록 | 브라우저 `localStorage` | DB | 3 |
 
 채점과 스케줄이 서버로 가야 하는 이유도 같다. 안드로이드 앱이 붙으면 같은 로직을 Kotlin으로 또 짜야 하는데, 서버에 있으면 모든 클라이언트가 같은 결과를 받는다.
 
-자세한 계획은 [roadmap.md](roadmap.md)를 참고하세요.
+자세한 계획은 [roadmap.md](../roadmap.md)를 참고하세요.

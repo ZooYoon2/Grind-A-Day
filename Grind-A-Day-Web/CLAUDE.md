@@ -21,4 +21,4 @@ Grind-A-Day의 **웹 클라이언트** 저장소 (React 18 + TypeScript + Vite, 
   - 기대하는 응답 JSON 모양과 상태 코드, 실패 시 프론트 동작
   - 이에 대응해 백엔드에 무엇이 필요한지 (컨트롤러, DTO 필드 이름 등)
 - 개념이 처음 등장하면 (fetch 옵션, Content-Type, CORS, 프록시, 쿼리스트링 등) 1~3줄로 원리를 설명한다.
-- 새 API 호출이 생기면 API 저장소의 `docs/frontend-api-guide.md`와 `docs/api/` 명세를 갱신한다 (커밋은 각 저장소에 따로).
+- 새 API 호출이 생기면 API 저장소의 `docs/api/frontend-guide.md`와 `docs/api/` 명세를 갱신한다 (커밋은 각 저장소에 따로).

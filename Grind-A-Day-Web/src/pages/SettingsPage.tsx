@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { DEFAULT_SETTINGS, store } from '../engine/storage';
-import type { Settings } from '../engine/types';
+import type { Dataset, Settings } from '../engine/types';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
 export function SettingsPage({ settings, onChange, meta }: {
-  settings: Settings; onChange: (s: Settings) => void; meta: { generated_at: string; counts: Record<string, number> };
+  settings: Settings; onChange: (s: Settings) => void; meta: Dataset['meta'];
 }) {
   const [s, setS] = useState(settings);
   const [msg, setMsg] = useState('');
@@ -71,7 +71,7 @@ export function SettingsPage({ settings, onChange, meta }: {
       </div>
       {msg && <div className="notice">{msg}</div>}
 
-      <p className="muted sm footer-meta">데이터: 단어 {meta.counts.items}개 · 문제 {meta.counts.questions}개 · 생성 {meta.generated_at.slice(0, 10)}</p>
+      <p className="muted sm footer-meta">데이터: 단어 {meta.counts.items}개 · 문제 {meta.counts.questions}개</p>
     </div>
   );
 }

@@ -4,19 +4,23 @@
 하나라도 실패하면 앱이 뜨지 않으므로, 1단계에서는 8개를 모두 구현해야 합니다.
 
 - 모두 `GET`이고 파라미터가 없으며, 성공하면 `200 OK`를 돌려줍니다.
-- 응답 모양은 `src/main/resources/seed/<파일>.json`과 **완전히 같아야** 합니다.
+- 응답 필드는 snake_case 이고, jsonb 컬럼은 JSON 객체 그대로 나갑니다. `/api/items`의 `note`는 jsonb 가 아니라 서버가 컬럼과 예문 테이블을 묶어 만든 객체입니다 (D-009).
+- 데이터는 Flyway `V2__seed_content.sql`이 넣은 것입니다 ([content-pipeline.md](../db/content-pipeline.md)).
 - 프론트 타입 정의: `Grind-A-Day-Web/src/engine/types.ts`
+- 응답 필드 이름은 DB 컬럼 이름과 다를 수 있습니다 (예: DB `lemma` → 응답 `title`). 대응표: [db/README.md](../db/README.md#db-이름과-api-이름)
 
-| URL | 응답 원본 | 응답 타입 (`types.ts`) | 개수 |
+| URL | DB 테이블 | 응답 타입 (`types.ts`) | 개수 |
 |---|---|---|---|
-| `/api/items` | `items.json` | `Item[]` | 900 |
-| `/api/questions` | `questions.json` | `Question[]` | 8,100 |
-| `/api/question-items` | `question_items.json` | `QuestionItem[]` | 8,100 |
-| `/api/explanations` | `explanations.json` | `Explanation[]` | 6,300 |
-| `/api/study-policies` | `study_policies.json` | `StudyPolicy[]` | 1 |
-| `/api/collections` | `collections.json` | `Collection[]` | 30 |
-| `/api/collection-items` | `collection_items.json` | `CollectionItem[]` | 900 |
-| `/api/meta` | `meta.json` | `{ schema_version, generated_at, counts }` | 객체 1개 |
+| `/api/items` | `t_vocab_entries` + `t_vocab_examples` | `Item[]` | 900 |
+| `/api/questions` | `t_questions` | `Question[]` | 8,100 |
+| `/api/question-items` | `t_question_vocab_entries` | `QuestionItem[]` | 8,100 |
+| `/api/explanations` | `t_explanations` | `Explanation[]` | 6,300 |
+| `/api/study-policies` | `t_study_policies` | `StudyPolicy[]` | 1 |
+| `/api/collections` | `t_collections` | `Collection[]` | 30 |
+| `/api/collection-items` | `t_collection_vocab_entries` | `CollectionItem[]` | 900 |
+| `/api/meta` | (각 테이블 개수) | `Dataset['meta']` = `{ counts }` | 객체 1개 |
+
+단건 조회도 있습니다: `/api/items/{id}`, `/api/questions/{id}`, `/api/collections/{id}`, `/api/collections/{id}/items` (없는 id 는 `404`).
 
 ## 응답 예시
 
@@ -37,7 +41,7 @@
         { "role": "fresh",   "en": "Last weekend I went to the beach with my friends.", "ko": "...", "blank": "went" }
       ],
       "tip_ko": "과거형은 went, 과거분사는 gone ...",
-      "category": "basic", "level": 1, "topic": "core_verbs"
+      "category": "basic", "level": 1, "topic": "core_verbs"   // category·level 은 DB 에 없음. 고정값 (D-009)
     }
   }
 ]
@@ -59,9 +63,10 @@
 
 ### `GET /api/meta`
 ```json
-{ "schema_version": 1, "generated_at": "2026-11-24T13:16:05.718Z",
-  "counts": { "items": 900, "questions": 8100, "explanations": 6300, "days": 30 } }
+{ "counts": { "items": 900, "questions": 8100, "explanations": 6300, "days": 30 } }
 ```
+- 요청마다 DB 에서 셉니다. 웹 설정 화면 하단 표시가 이 주소를 씁니다. (헬스체크는 DB 를 거치지 않는 `/api/health`로 옮겼습니다 — [README.md](README.md#운영), [decisions.md D-006](../design/decisions.md#d-006-헬스체크는-db-를-안-거치는-apihealth로))
+- 2026-11-30 변경: `schema_version`, `generated_at` 삭제 ([decisions.md D-005](../design/decisions.md#d-005-apimeta는-db-에서-센-개수만)).
 
 ## 구현 시 주의점
 
