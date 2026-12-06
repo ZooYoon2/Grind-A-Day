@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grind-A-Day 운영 배포 구조</title>
+<!-- 이 파일이 deploy-architecture.pdf 의 원본이다. 수정 후 PDF 다시 만들기 (Git Bash, 이 폴더에서):
+     "/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --no-pdf-header-footer \
+       --virtual-time-budget=8000 --print-to-pdf=deploy-architecture.pdf "file:///$(pwd -W)/deploy-architecture.html" -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* 공부용 배포구조 문서와 같은 색 체계: API 주황, Web 청록, 인프라 파랑, DB 보라 */
+:root {
+  --bg: #ffffff; --surface: #ffffff; --panel: #f5f7fa; --fg: #1b2330; --muted: #5b6573; --line: #cbd2dc;
+  --api: #b0550e; --api-soft: #fbebdc; --web: #0b7769; --web-soft: #daf1ec;
+  --infra: #2d58b3; --infra-soft: #e3eaf8; --db: #7a3fb0; --db-soft: #efe5f8; --warn: #c2362b;
+  --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@page { size: A4; margin: 12mm; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 12.5px; line-height: 1.6; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 26px; }
+header { display: grid; gap: 8px; }
+.eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.25; }
+h2 { margin: 0; font-size: 18px; font-weight: 700; break-after: avoid; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 75ch; }
+code { font-family: var(--mono); font-size: .92em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+section { display: grid; gap: 12px; break-inside: avoid; }
+section.long { break-inside: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; }
+.sw.api { background: var(--api-soft); border-color: var(--api); } .sw.web { background: var(--web-soft); border-color: var(--web); }
+.sw.infra { background: var(--infra-soft); border-color: var(--infra); } .sw.db { background: var(--db-soft); border-color: var(--db); }
+figure { margin: 0; display: grid; gap: 8px; break-inside: avoid; }
+.canvas { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.canvas svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+figcaption { font-size: 12px; color: var(--muted); }
+svg .t { font-size: 14px; font-weight: 600; fill: var(--fg); }
+svg .s { font-size: 12px; fill: var(--muted); }
+svg .m { font-family: var(--mono); }
+svg .lbl { font-size: 12px; fill: var(--fg); font-family: var(--mono); }
+svg .zone { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 5; }
+svg .zone-t { font-size: 12px; fill: var(--muted); font-weight: 600; }
+svg .b-api { fill: var(--api-soft); stroke: var(--api); stroke-width: 1.5; }
+svg .b-web { fill: var(--web-soft); stroke: var(--web); stroke-width: 1.5; }
+svg .b-infra { fill: var(--infra-soft); stroke: var(--infra); stroke-width: 1.5; }
+svg .b-db { fill: var(--db-soft); stroke: var(--db); stroke-width: 1.5; }
+svg .b-plain { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+svg .b-scale { fill: var(--api-soft); stroke: var(--api); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .ar { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+svg .ar-warn { fill: none; stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .ah { fill: var(--fg); }
+svg .warn { font-size: 12px; fill: var(--warn); font-weight: 600; }
+.tbl { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font-size: 11px; letter-spacing: .04em; color: var(--muted); font-weight: 600; background: var(--panel); }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+td.cmd { font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; }
+.why { color: var(--muted); }
+ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+ol.steps li { padding-left: 4px; }
+pre { margin: 6px 0 0; font-family: var(--mono); font-size: 11.5px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; }
+ul.notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+ul.notes b { color: var(--fg); }
+.pb { break-before: page; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Grind-A-Day-Deploy · 운영 구성</span>
+    <h1>운영 배포 구조와 운용 방법</h1>
+    <p class="lead">WEB(nginx) 1대, WAS(Spring Boot) N대, DB(PostgreSQL) 1대를 Docker Compose로 띄웁니다. 바깥에 열리는 문은 nginx의 80번 하나이고, nginx가 화면 파일을 내려주면서 <code>/api</code> 요청을 API 컨테이너들에 나눠 보냅니다.</p>
+    <div class="legend">
+      <span><i class="sw api"></i>API · WAS (JRE + jar)</span>
+      <span><i class="sw web"></i>Web (dist)</span>
+      <span><i class="sw infra"></i>nginx · 이미지 · 컨테이너</span>
+      <span><i class="sw db"></i>DB (PostgreSQL)</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>1. 이미지 4개가 만들어지는 과정</h2>
+    <figure>
+      <div class="canvas">
+        <svg viewBox="0 0 1020 370" role="img" aria-label="API와 Web 저장소를 각각 jar와 dist로 빌드하고, build.sh가 artifacts에 모은 뒤 grindaday-api와 grindaday-web 이미지를 만든다. 두 앱 이미지는 각각 base-api, base-web 베이스 이미지 위에 올라간다.">
+          <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <rect class="zone" x="10" y="10" width="690" height="350" rx="10"/>
+          <text class="zone-t" x="26" y="32">빌드하는 PC — bash build.sh (JDK · Gradle · Node는 여기서만 사용)</text>
+
+          <rect class="b-api" x="30" y="55" width="190" height="90" rx="8"/>
+          <text class="t" x="125" y="94" text-anchor="middle">Grind-A-Day-API</text>
+          <text class="s" x="125" y="116" text-anchor="middle">Kotlin + Spring 소스</text>
+          <line class="ar" x1="220" y1="105" x2="326" y2="105" marker-end="url(#m1)"/>
+          <text class="lbl" x="273" y="94" text-anchor="middle">test bootJar</text>
+          <rect class="b-api" x="330" y="75" width="150" height="60" rx="8"/>
+          <text class="t m" x="405" y="101" text-anchor="middle">app.jar</text>
+          <text class="s" x="405" y="121" text-anchor="middle">Tomcat 내장</text>
+
+          <rect class="b-web" x="30" y="225" width="190" height="90" rx="8"/>
+          <text class="t" x="125" y="264" text-anchor="middle">Grind-A-Day-Web</text>
+          <text class="s" x="125" y="286" text-anchor="middle">React + TS 소스</text>
+          <line class="ar" x1="220" y1="275" x2="326" y2="275" marker-end="url(#m1)"/>
+          <text class="lbl" x="273" y="264" text-anchor="middle">test build</text>
+          <text class="s" x="273" y="293" text-anchor="middle">API 주소 = /</text>
+          <rect class="b-web" x="330" y="245" width="150" height="60" rx="8"/>
+          <text class="t m" x="405" y="271" text-anchor="middle">dist/</text>
+          <text class="s" x="405" y="291" text-anchor="middle">html · js · css</text>
+
+          <polyline class="ar" points="480,105 505,105 505,150 526,150" marker-end="url(#m1)"/>
+          <polyline class="ar" points="480,275 505,275 505,230 526,230" marker-end="url(#m1)"/>
+          <rect class="b-plain" x="530" y="110" width="140" height="160" rx="8"/>
+          <text class="t m" x="600" y="142" text-anchor="middle">artifacts/</text>
+          <text class="s m" x="600" y="172" text-anchor="middle">api/app.jar</text>
+          <text class="s m" x="600" y="194" text-anchor="middle">web/</text>
+          <text class="s" x="600" y="236" text-anchor="middle">git 제외</text>
+
+          <polyline class="ar" points="670,150 725,150 725,75 776,75" marker-end="url(#m1)"/>
+          <polyline class="ar" points="670,230 725,230 725,245 776,245" marker-end="url(#m1)"/>
+          <text class="lbl" x="752" y="199" text-anchor="middle">docker build</text>
+
+          <rect class="b-api" x="780" y="40" width="225" height="70" rx="8"/>
+          <text class="t m" x="892" y="68" text-anchor="middle">grindaday-api:버전</text>
+          <text class="s" x="892" y="90" text-anchor="middle">app.jar COPY · 배포마다</text>
+          <text class="s" x="892" y="122" text-anchor="middle">▲ FROM</text>
+          <rect class="b-infra" x="780" y="127" width="225" height="55" rx="8"/>
+          <text class="t m" x="892" y="151" text-anchor="middle">grindaday-base-api:1</text>
+          <text class="s" x="892" y="170" text-anchor="middle">Ubuntu 24.04 · JRE 25 · app 계정</text>
+
+          <rect class="b-web" x="780" y="210" width="225" height="70" rx="8"/>
+          <text class="t m" x="892" y="238" text-anchor="middle">grindaday-web:버전</text>
+          <text class="s" x="892" y="260" text-anchor="middle">dist + nginx.conf COPY</text>
+          <text class="s" x="892" y="292" text-anchor="middle">▲ FROM</text>
+          <rect class="b-infra" x="780" y="297" width="225" height="55" rx="8"/>
+          <text class="t m" x="892" y="321" text-anchor="middle">grindaday-base-web:1</text>
+          <text class="s" x="892" y="340" text-anchor="middle">Ubuntu 24.04 · nginx</text>
+        </svg>
+      </div>
+      <figcaption>베이스 이미지(파랑)는 처음 한 번만 만들고, JRE·nginx·OS를 바꿀 때만 태그 숫자를 올려 다시 만듭니다. 앱 이미지는 <code>build.sh</code>를 실행할 때마다 날짜-시각 태그와 <code>latest</code>로 새로 만듭니다. 이미지 안에는 JDK, Gradle, Node, 소스 코드가 없습니다.</figcaption>
+    </figure>
+  </section>
+
+  <section class="long">
+    <h2>2. 실행 구성: WEB 1 · API N · DB 1</h2>
+    <figure>
+      <div class="canvas">
+        <svg viewBox="0 0 1000 440" role="img" aria-label="브라우저는 80번 포트의 web 컨테이너(nginx)에만 접속한다. nginx는 /api 요청을 api 컨테이너 여러 대에 나눠 보내고, api 컨테이너들은 하나의 db 컨테이너에 JDBC로 접속한다. api와 db 포트는 바깥에 열리지 않는다.">
+          <defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <rect class="zone" x="170" y="12" width="820" height="400" rx="12"/>
+          <text class="zone-t" x="186" y="34">이 PC 또는 Linux 서버 · docker compose 네트워크 (컨테이너끼리는 서비스 이름으로 접속)</text>
+
+          <rect class="b-plain" x="10" y="190" width="130" height="64" rx="8"/>
+          <text class="t" x="75" y="220" text-anchor="middle">브라우저</text>
+          <text class="s" x="75" y="240" text-anchor="middle">React 실행</text>
+          <line class="ar" x1="140" y1="222" x2="216" y2="222" marker-end="url(#m2)"/>
+          <text class="lbl" x="178" y="210" text-anchor="middle">:80</text>
+
+          <rect class="b-infra" x="220" y="140" width="200" height="165" rx="8"/>
+          <text class="t" x="320" y="166" text-anchor="middle">web · nginx</text>
+          <text class="s" x="320" y="188" text-anchor="middle">grindaday-web</text>
+          <rect class="b-web" x="236" y="200" width="168" height="40" rx="6"/>
+          <text class="s m" x="320" y="225" text-anchor="middle">/ → dist 파일</text>
+          <text class="s m" x="320" y="262" text-anchor="middle">/api → upstream api</text>
+          <text class="s" x="320" y="284" text-anchor="middle">외부 포트 80 (유일)</text>
+
+          <polyline class="ar" points="420,258 455,258 455,90 496,90" marker-end="url(#m2)"/>
+          <line class="ar" x1="455" y1="200" x2="496" y2="200" marker-end="url(#m2)"/>
+          <polyline class="ar" points="455,258 455,310 496,310" marker-end="url(#m2)"/>
+          <text class="lbl" x="448" y="380" text-anchor="middle">라운드 로빈</text>
+          <text class="s" x="448" y="396" text-anchor="middle">실패 시 다른 대로</text>
+
+          <text class="zone-t" x="500" y="58">api × N (기본 1, --scale api=3)</text>
+          <rect class="b-api" x="500" y="65" width="210" height="80" rx="8"/>
+          <text class="t" x="605" y="92" text-anchor="middle">api-1 · JVM</text>
+          <text class="s m" x="605" y="112" text-anchor="middle">:8080 (내부만)</text>
+          <text class="s" x="605" y="130" text-anchor="middle">메모리 768m · CPU 1</text>
+          <rect class="b-scale" x="500" y="160" width="210" height="80" rx="8"/>
+          <text class="t" x="605" y="187" text-anchor="middle">api-2 · JVM</text>
+          <text class="s m" x="605" y="207" text-anchor="middle">:8080 (내부만)</text>
+          <text class="s" x="605" y="225" text-anchor="middle">--scale 로 추가</text>
+          <rect class="b-scale" x="500" y="270" width="210" height="80" rx="8"/>
+          <text class="t" x="605" y="297" text-anchor="middle">api-3 · JVM</text>
+          <text class="s m" x="605" y="317" text-anchor="middle">:8080 (내부만)</text>
+          <text class="s" x="605" y="335" text-anchor="middle">--scale 로 추가</text>
+
+          <polyline class="ar" points="710,105 755,105 755,310 710,310"/>
+          <line class="ar" x1="710" y1="200" x2="755" y2="200"/>
+          <line class="ar" x1="755" y1="220" x2="806" y2="220" marker-end="url(#m2)"/>
+          <text class="lbl" x="780" y="210" text-anchor="middle">JDBC</text>
+
+          <rect class="b-db" x="810" y="160" width="165" height="130" rx="8"/>
+          <text class="t" x="892" y="190" text-anchor="middle">db · PostgreSQL 17</text>
+          <text class="s m" x="892" y="212" text-anchor="middle">db:5432 (내부만)</text>
+          <text class="s" x="892" y="236" text-anchor="middle">pgdata 볼륨에 저장</text>
+          <text class="s" x="892" y="256" text-anchor="middle">앱을 바꿔도 데이터 유지</text>
+          <text class="s" x="892" y="276" text-anchor="middle">api 전부가 같이 씀</text>
+
+          <polyline class="ar-warn" points="75,254 75,395 165,395"/>
+          <text class="warn" x="172" y="400" text-anchor="middle">✕</text>
+          <text class="warn" x="20" y="425">바깥에서 api :8080 · db :5432 직접 접속 불가</text>
+        </svg>
+      </div>
+      <figcaption>컨테이너 하나에 프로세스 하나입니다. web은 <code>nginx</code>, api는 <code>java -jar</code>가 바로 PID 1이라 <code>docker stop</code> 신호를 직접 받아 정상 종료합니다. api 컨테이너는 호스트 포트를 열지 않기 때문에 몇 대로 늘려도 포트가 충돌하지 않습니다. 시작 순서는 db(healthy) → api(healthy) → web입니다.</figcaption>
+    </figure>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>서비스</th><th>이미지</th><th>바깥 포트</th><th>대수</th><th>헬스 체크</th><th>자원 상한</th></tr></thead>
+        <tbody>
+          <tr><th>web</th><td>grindaday-web</td><td>80 (<code>APP_PUBLISH</code>로 변경)</td><td>1</td><td><code>GET /</code></td><td>—</td></tr>
+          <tr><th>api</th><td>grindaday-api</td><td>없음</td><td>1~N (<code>--scale</code>)</td><td><code>GET /api/meta</code>, 첫 90초 유예</td><td>768m · CPU 1 (<code>API_MEM_LIMIT</code>, <code>API_CPUS</code>)</td></tr>
+          <tr><th>db</th><td>postgres:17-alpine</td><td>없음</td><td>1</td><td><code>pg_isready</code></td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. 로드밸런서 설정 (app/web/nginx.conf)</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>설정</th><th>하는 일</th></tr></thead>
+        <tbody>
+          <tr><th><code>upstream api { server api:8080; }</code></th><td>compose 서비스 이름 <code>api</code>를 Docker DNS가 컨테이너 IP 목록으로 바꿔 줍니다. 그 목록에 돌아가며 보냅니다(라운드 로빈).</td></tr>
+          <tr><th><code>max_fails=3 fail_timeout=30s</code></th><td>30초 안에 3번 실패한 api는 30초 동안 빼고 보냅니다 (수동 헬스 체크).</td></tr>
+          <tr><th><code>proxy_next_upstream error timeout http_502 http_503</code></th><td>보낸 api가 실패하면 다른 api로 한 번 더 보냅니다. POST는 중복 처리 위험 때문에 재시도하지 않습니다.</td></tr>
+          <tr><th><code>keepalive 16</code></th><td>nginx와 api 사이 연결을 재사용해 매 요청마다 연결을 맺지 않습니다.</td></tr>
+          <tr><th><code>add_header X-Upstream</code></th><td>학습용. 응답 헤더로 처리한 api의 주소를 보여 줍니다. 실서비스에서는 지웁니다.</td></tr>
+          <tr><th><code>least_conn;</code> · <code>ip_hash;</code></th><td>주석 처리됨. 풀면 "가장 한가한 곳으로" / "같은 IP는 같은 곳으로"로 바뀝니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="long">
+    <h2>4. 처음 시작하기</h2>
+    <ol class="steps">
+      <li><b>Docker Desktop 설치</b> — PowerShell(관리자)에서 설치하고 PC를 재시작합니다. 설치 중 "Use WSL 2"를 켭니다.
+        <pre>winget install Docker.DockerDesktop
+docker version          # Client와 Server가 모두 나오면 준비 끝</pre></li>
+      <li><b>비밀번호 파일 만들기</b> — Git Bash에서 Deploy 저장소로 이동합니다.
+        <pre>cd /d/Grind-A-Day/Grind-A-Day-Deploy
+cp .env.example .env    # .env 를 열어 DB_PASSWORD 를 긴 무작위 값으로 바꿈</pre></li>
+      <li><b>이미지 만들기</b> — API 테스트(Docker로 PostgreSQL을 띄워 검사), Web 테스트, 빌드, 이미지 4개. 처음에는 베이스 이미지 때문에 몇 분 걸립니다.
+        <pre>bash build.sh
+docker images | grep grindaday   # base-api, base-web, api, web 4종</pre></li>
+      <li><b>API 1대로 먼저 띄우기</b> — 빈 DB에 Flyway가 테이블을 만들고 시드를 넣습니다. 처음부터 여러 대로 띄우면 시드를 동시에 넣다 충돌하므로 반드시 1대로 시작합니다.
+        <pre>docker compose up -d
+docker compose ps                # db, api, web 이 모두 (healthy) 가 될 때까지 (1~2분)
+docker compose logs api | grep "콘텐츠 시드 완료"</pre></li>
+      <li><b>확인</b>
+        <pre>curl -i http://localhost/api/meta      # 200 OK, X-Upstream 헤더
+브라우저에서 http://localhost</pre></li>
+      <li><b>(선택) API 늘리기</b> — 시드가 끝난 뒤에 늘리고, nginx가 새 목록을 읽도록 web을 재시작합니다.
+        <pre>docker compose up -d --scale api=3
+docker compose restart web
+for i in 1 2 3 4 5 6; do curl -s -o /dev/null -D - http://localhost/api/meta | grep -i x-upstream; done</pre></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>5. 운용 명령</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th style="width:22%">상황</th><th style="width:40%">명령 (Deploy 폴더, Git Bash)</th><th>설명</th></tr></thead>
+        <tbody>
+          <tr><th>상태 보기</th><td class="cmd">docker compose ps
+docker stats --no-stream</td><td class="why">healthy 여부, 컨테이너별 CPU·메모리</td></tr>
+          <tr><th>로그 보기</th><td class="cmd">docker compose logs -f api
+docker compose logs -f web</td><td class="why">Ctrl+C로 빠져나옴. 여러 대면 api-1, api-2 줄 앞에 이름이 붙음</td></tr>
+          <tr><th>새 버전 배포</th><td class="cmd">bash build.sh
+docker compose up -d --scale api=&lt;현재 대수&gt;
+docker compose restart web</td><td class="why">바뀐 이미지의 컨테이너만 새로 만듦. api가 새로 뜨면 IP가 바뀌므로 web 재시작이 필요</td></tr>
+          <tr><th>API 대수 바꾸기</th><td class="cmd">docker compose up -d --scale api=2
+docker compose restart web</td><td class="why">늘리든 줄이든 web 재시작</td></tr>
+          <tr><th>롤백</th><td class="cmd">docker images grindaday-api
+# .env 에 APP_VERSION=&lt;이전 태그&gt;
+docker compose up -d
+docker compose restart web</td><td class="why">이전 태그 이미지가 남아 있어야 함 (docker image prune 주의)</td></tr>
+          <tr><th>중지 / 다시 시작</th><td class="cmd">docker compose stop
+docker compose start</td><td class="why">컨테이너를 지우지 않고 멈춤. PC를 껐다 켜도 restart: unless-stopped라 Docker가 켜지면 다시 뜸</td></tr>
+          <tr><th>내리기</th><td class="cmd">docker compose down</td><td class="why">컨테이너 삭제. DB 데이터(pgdata 볼륨)는 남음</td></tr>
+          <tr><th>DB까지 초기화</th><td class="cmd">docker compose down -v</td><td class="why">볼륨 삭제 → 다음 up 때 Flyway·시드부터 다시. 학습 기록도 사라짐</td></tr>
+          <tr><th>DB 들여다보기</th><td class="cmd">docker compose exec db psql -U grindaday</td><td class="why"><code>\dt</code>, <code>select count(*) from items;</code></td></tr>
+          <tr><th>컨테이너 안 보기</th><td class="cmd">docker compose exec api bash
+docker compose exec web bash</td><td class="why">api는 app 계정으로 들어감</td></tr>
+          <tr><th>베이스 갱신</th><td class="cmd"># base/*/Dockerfile 수정
+# build.sh 의 BASE_API / BASE_WEB 숫자 올림
+bash build.sh</td><td class="why">JRE·nginx 보안 패치 등. 새 태그로 만들어 이전 베이스와 구분</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>6. 문제가 생겼을 때</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th style="width:28%">증상</th><th style="width:36%">원인</th><th>해결</th></tr></thead>
+        <tbody>
+          <tr><th><code>failed to connect to the docker API ... dockerDesktopLinuxEngine</code></th><td>Docker Desktop 앱이 실행되지 않아 엔진이 꺼져 있음 (<code>docker</code> 명령만 설치된 상태)</td><td>Docker Desktop 실행 → 왼쪽 아래 "Engine running" 확인 → <code>docker info</code>가 통하면 다시 실행. <code>build.sh</code>는 이 경우 시작하자마자 멈춤</td></tr>
+          <tr><th>API 테스트가 <code>up-to-date</code> / <code>skipped</code></th><td>Gradle이 지난 결과(Docker 없을 때 skipped)를 재사용</td><td><code>build.sh</code>는 <code>cleanTest</code>로 매번 다시 돌리고, skipped가 있으면 멈춤</td></tr>
+          <tr><th>화면은 뜨는데 API가 502</th><td>api를 새로 띄워 IP가 바뀌었는데 nginx가 옛 IP를 가지고 있음</td><td><code>docker compose restart web</code></td></tr>
+          <tr><th>api가 계속 unhealthy / 재시작</th><td>DB 접속 실패, Flyway 실패, 시드 중복</td><td><code>docker compose logs api</code>로 첫 에러 확인</td></tr>
+          <tr><th>여러 대로 처음 띄웠더니 일부 api가 죽음</th><td>빈 DB에 시드를 동시에 넣다가 기본키 중복</td><td><code>down -v</code> 후 1대로 시작 → 시드 완료 뒤 scale</td></tr>
+          <tr><th><code>DB_PASSWORD 를 .env 에 설정하세요</code></th><td><code>.env</code> 없음</td><td><code>cp .env.example .env</code> 후 값 입력</td></tr>
+          <tr><th>비밀번호를 바꿨더니 DB 접속 실패</th><td>DB 비밀번호는 볼륨이 처음 생길 때만 적용</td><td>psql에서 <code>ALTER USER</code>로 바꾸거나 <code>down -v</code></td></tr>
+          <tr><th>80 포트 사용 중</th><td>다른 프로그램이 80을 씀</td><td><code>.env</code>에 <code>APP_PUBLISH=8000</code> → http://localhost:8000</td></tr>
+          <tr><th><code>bash\r: No such file</code></th><td>스크립트가 CRLF로 저장됨</td><td><code>sed -i 's/\r$//' build.sh</code>, <code>.gitattributes</code> 확인</td></tr>
+          <tr><th>웹이 <code>C:/Program Files/Git/api</code>를 부름</th><td>Git Bash가 <code>/</code>를 경로로 변환</td><td><code>build.sh</code>로만 빌드 (변환을 막아 둠)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>7. 저장소 파일 지도</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th style="width:32%">파일</th><th>역할</th></tr></thead>
+        <tbody>
+          <tr><th><code>base/api/Dockerfile</code></th><td>베이스 <code>grindaday-base-api:1</code> — Ubuntu 24.04 + JRE 25 + app 계정</td></tr>
+          <tr><th><code>base/web/Dockerfile</code></th><td>베이스 <code>grindaday-base-web:1</code> — Ubuntu 24.04 + nginx</td></tr>
+          <tr><th><code>app/api/Dockerfile</code></th><td>jar COPY, <code>java -jar</code> 실행 (app 계정)</td></tr>
+          <tr><th><code>app/web/Dockerfile</code>, <code>app/web/nginx.conf</code></th><td>dist COPY, nginx 설정(정적 파일 + 로드밸런서)</td></tr>
+          <tr><th><code>build.sh</code></th><td>API·Web 테스트와 빌드 → <code>artifacts/</code> → 이미지 4개</td></tr>
+          <tr><th><code>docker-compose.yml</code></th><td>web · api · db 서비스, 헬스 체크, 자원 상한</td></tr>
+          <tr><th><code>.env.example</code> → <code>.env</code></th><td><code>DB_PASSWORD</code>, <code>APP_PUBLISH</code>, <code>APP_VERSION</code>, <code>API_MEM_LIMIT</code>, <code>API_CPUS</code> (<code>.env</code>는 커밋 안 함)</td></tr>
+          <tr><th><code>docs/deploy-architecture.*</code></th><td>이 문서 (html이 원본, pdf는 인쇄본)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lead">설계 이유와 학습 내용은 API 저장소 <code>docs/deployment.md</code>, 로드밸런서 실습 계획은 <code>docs/roadmap.md</code>의 5-1에 있습니다.</p>
+  </section>
+</div>
+</body>
+</html>

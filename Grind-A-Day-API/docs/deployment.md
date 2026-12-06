@@ -1,0 +1,94 @@
+# 배포 — WEB · WAS · DB 컨테이너 분리
+
+배포용 Docker 파일은 별도 저장소 **`Grind-A-Day-Deploy`**에 있습니다. 웹과 API의 빌드 결과물을 **둘 다** 쓰기 때문에, 어느 한쪽 저장소에 두지 않습니다 (저장소끼리 서로의 파일에 의존하지 않는다는 규칙).
+
+## 한눈에 보기
+
+```
+[각 저장소에서 빌드]                       [Grind-A-Day-Deploy]
+Grind-A-Day-API  ./gradlew bootJar ──▶ artifacts/api/app.jar ──▶ grindaday-api:<버전>  (FROM grindaday-base-api:1)
+Grind-A-Day-Web  npm run build     ──▶ artifacts/web/         ──▶ grindaday-web:<버전>  (FROM grindaday-base-web:1)
+```
+
+| 이미지 | 내용 | 언제 다시 빌드 |
+|---|---|---|
+| `grindaday-base-api:1` | Ubuntu 24.04 + JRE 25 + `app` 계정 | JRE·OS가 바뀔 때만 (태그 숫자를 올림) |
+| `grindaday-base-web:1` | Ubuntu 24.04 + nginx | nginx·OS가 바뀔 때만 |
+| `grindaday-api:<버전>` | base-api + `app.jar` | 배포할 때마다 |
+| `grindaday-web:<버전>` | base-web + `dist/` + `nginx.conf` | 배포할 때마다 |
+
+| 단계 | 하는 곳 | 실제 Linux 서버에 비유하면 |
+|---|---|---|
+| ① 빌드 환경 | 각 저장소 (Gradle, npm). 이미지 밖 | 개발 PC나 CI 서버에서 빌드 |
+| ② 빌드 결과물 생성 | `app.jar`, `dist/` | 배포할 파일 |
+| ③ 실행 환경에 넣기 | `app/*/Dockerfile`이 베이스 위에 COPY | 서버에 scp로 업로드 |
+| ④ 실행 | 컨테이너 시작 (`java -jar`, `nginx`) | systemd가 서비스 시작 |
+
+## 컨테이너 구성 — 3계층 (WEB – WAS – DB)
+
+```
+                          ┌──▶ api-1 :8080 ─┐
+브라우저 ──▶ web :80 ──────┼──▶ api-2 :8080 ─┼──▶ db :5432 (PostgreSQL, pgdata 볼륨)
+           nginx          └──▶ api-3 :8080 ─┘
+           ├─ /      → 정적 파일 (dist)
+           └─ /api   → upstream "api" 로 분산 (로드밸런서)
+```
+
+- **web (nginx):** 바깥에 여는 유일한 포트(80)입니다. 정적 파일을 내려주고, `/api`는 api 컨테이너로 넘깁니다. 화면과 API가 같은 출처라서 CORS가 필요 없습니다.
+- **api (Spring Boot):** 호스트로 포트를 열지 않습니다. 같은 compose 네트워크의 web만 접속할 수 있습니다. 같은 이미지로 여러 개를 띄울 수 있습니다.
+- **db (PostgreSQL):** 역시 바깥에 포트를 열지 않습니다. 앱을 새로 배포해도 데이터는 볼륨에 남습니다.
+- **컨테이너 하나에 프로세스 하나입니다.** 그래서 시작 스크립트 없이 `java`나 `nginx`가 바로 PID 1이 됩니다. `docker stop`의 SIGTERM도 바로 받아서 처리 중인 요청을 마무리하고 종료합니다.
+
+### 왜 나눴나 (한 컨테이너에 nginx + Spring을 넣었던 이전 구성과 비교)
+
+| | 한 컨테이너 (이전) | 분리 (지금) |
+|---|---|---|
+| API만 늘리기 | 불가 (nginx도 같이 늘어남) | `--scale api=3` |
+| 로드밸런서 | 둘 자리가 없음 | web의 nginx가 맡음 |
+| 웹만 고쳤을 때 | 컨테이너 전체 재시작 (Spring도) | web만 교체 |
+| 프로세스 감시 | 시작 스크립트로 직접 관리 | Docker가 컨테이너마다 관리 |
+
+## 실행
+
+```bash
+# Grind-A-Day-Deploy/  (Windows는 Git Bash)
+cp .env.example .env              # DB_PASSWORD 채우기
+bash build.sh                     # API 테스트·jar → Web 테스트·dist → artifacts/ → 이미지 4개(베이스는 처음 한 번)
+docker compose up -d
+docker compose ps                 # db, api, web 모두 (healthy)
+curl -i http://localhost/api/meta # nginx 경유 API. 응답 헤더 X-Upstream = 처리한 api 컨테이너 주소
+# 브라우저: http://localhost
+```
+
+| 하고 싶은 것 | 명령 |
+|---|---|
+| 로그 | `docker compose logs -f api` / `docker compose logs -f web` |
+| API 3대로 늘리기 | `docker compose up -d --scale api=3` → `docker compose restart web` |
+| 분산 확인 | `for i in 1 2 3 4 5 6; do curl -s -o /dev/null -D - http://localhost/api/meta \| grep -i x-upstream; done` |
+| 컨테이너 안 보기 | `docker compose exec api bash` / `docker compose exec web bash` |
+| 이미지가 어느 커밋인지 | `docker inspect grindaday-api:latest --format '{{json .Config.Labels}}'` |
+| 롤백 | `.env`에 `APP_VERSION=<이전 태그>` → `docker compose up -d` |
+| 베이스 다시 빌드 | `base/*/Dockerfile` 수정 → `build.sh`의 `BASE_API`/`BASE_WEB` 숫자 올림 → `bash build.sh` |
+
+## 로드밸런서 동작 (`app/web/nginx.conf`)
+
+- `upstream api { server api:8080; }`: compose 서비스 이름 `api`를 Docker 내장 DNS가 컨테이너 IP들로 바꿔 줍니다. IP가 여럿이면 nginx가 돌아가며 보냅니다(라운드 로빈).
+- `max_fails=3 fail_timeout=30s`: 30초 안에 3번 실패한 서버는 30초 동안 빼고 보냅니다. 요청을 보내 보고 실패를 세는 **수동 헬스 체크**입니다. 주기적으로 먼저 찔러 보는 능동 헬스 체크는 무료 nginx에는 없습니다 (HAProxy, Traefik, AWS ALB에는 있음).
+- `proxy_next_upstream error timeout http_502 http_503`: 보낸 서버가 실패하면 다른 서버로 한 번 더 보냅니다. POST처럼 두 번 실행되면 안 되는 요청은 재시도하지 않습니다.
+- `least_conn;` / `ip_hash;`: 주석을 풀면 분산 방식이 바뀝니다.
+
+## 주의할 점
+
+- **nginx는 `api` 이름을 시작할 때 한 번만 IP로 바꿉니다.** 나중에 `--scale`로 늘리거나 줄이면 `docker compose restart web`을 해야 새 목록을 읽습니다.
+- **API를 여러 대로 처음 띄울 때의 시드 경쟁:** DB가 빈 상태에서 api 여러 대가 동시에 뜨면, 모두 "items가 비었다"고 판단해 같은 시드를 넣으려 합니다. 그러면 일부가 기본키 중복으로 기동에 실패합니다. Flyway는 DB 잠금을 잡아서 안전하지만 `ContentSeeder`에는 그런 장치가 없습니다. → 로드밸런서 실습에서 재현하고 고칠 과제입니다 ([roadmap.md](roadmap.md)). 그 전까지는 처음에 `api` 1대로 띄워 시드를 끝낸 뒤 늘립니다.
+- **줄바꿈:** 컨테이너 안에서 쓰는 파일은 `.gitattributes`로 LF를 강제합니다.
+- **Git Bash 경로 변환:** Windows Git Bash는 `VITE_API_BASE_URL=/`를 `C:/Program Files/Git/`로 바꿔 버립니다. `build.sh`에서 `MSYS2_ENV_CONV_EXCL`로 막고, 그래도 변환되면 빌드를 멈추게 해 두었습니다.
+- **CPU 아키텍처:** 이미지는 빌드한 PC의 아키텍처(Windows PC는 x86_64)로 만들어집니다. ARM 서버에 올리려면 `docker buildx build --platform linux/arm64 ...`로 따로 빌드해야 합니다.
+- **DB 비밀번호:** `DB_PASSWORD`는 DB 볼륨이 처음 만들어질 때만 적용됩니다.
+
+## 앞으로 (실무 흐름)
+
+지금은 PC에서 이미지를 만들고 그 PC에서 실행합니다. 실무에서는 다음처럼 바꿉니다.
+
+1. GitHub Actions가 `build.sh`와 같은 일을 하고, 이미지를 레지스트리(GHCR)에 push합니다.
+2. 서버는 빌드하지 않고 `docker compose pull && docker compose up -d`만 실행합니다.
