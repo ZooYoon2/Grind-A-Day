@@ -36,7 +36,7 @@ export function SettingsPage({ settings, onChange, meta }: {
       <h3>학습량</h3>
       <div className="form">
         <label>하루 새 단어 {num('daily_new_limit', 0, 50)}</label>
-        <label>하루 복습 상한 {num('review_cap', 10, 500)}</label>
+        <label>하루 복습 단어 상한 (단어당 1문제) {num('review_cap', 10, 1000)}</label>
         <label>밀린 복습이 이 이상이면 새 단어 중단 {num('backlog_stop', 10, 1000)}</label>
         <label>새 단어 쉬는 요일
           <select value={s.no_new_weekday ?? ''} onChange={(e) => setS({ ...s, no_new_weekday: e.target.value === '' ? null : Number(e.target.value) })}>

@@ -27,6 +27,19 @@ export function pickFormats<F extends string>(tests: F[], exists: (f: F) => bool
 }
 
 /**
+ * 복습 단어는 단계와 상관없이 한 문제만 낸다 (같은 단어를 여러 방식으로 반복하지 않고 더 많은 단어를 보기 위해).
+ * 후보: 단어 보고 뜻 고르기 / 뜻 보고 단어 고르기 / 철자 쓰기 중 하나를 무작위로.
+ * 철자는 +14일(stage 4) 이상이면 힌트 없이, 그 전에는 첫 글자 힌트. 그 유형이 없으면 다른 철자 유형으로.
+ * 후보가 하나도 없으면 정책의 첫 시험 하나.
+ */
+export function pickReviewFormat<F extends string>(stage: number, tests: F[], exists: (f: F) => boolean): F[] {
+  const spell = (stage >= 4 ? ['spell_nohint', 'spell_hint'] : ['spell_hint', 'spell_nohint']) as F[];
+  const cands = [...(['mc_en_ko', 'mc_ko_en'] as F[]).filter(exists), ...spell.filter(exists).slice(0, 1)];
+  if (cands.length) return [cands[Math.floor(Math.random() * cands.length)]];
+  return tests.slice(0, 1);
+}
+
+/**
  * 같은 itemId가 인접하지 않도록 무작위 배치 (가능한 한).
  * - 남은 문제가 가장 많은 단어가 "지금 안 뽑으면 인접을 피할 수 없는" 상황이면 그 단어를 먼저 뽑는다.
  * - 그 외에는 남은 개수에 비례한 확률로 무작위 선택.

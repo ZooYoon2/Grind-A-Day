@@ -4,7 +4,7 @@ import { grade, worst, type GradeResult } from '../engine/grader';
 import { newProgress, planToday, transition, USER_ID, type CardTask } from '../engine/scheduler';
 import { store } from '../engine/storage';
 import type { Attempt, Format, Outcome, Session, Settings } from '../engine/types';
-import { interleave, pickFormats } from '../engine/order';
+import { interleave, pickFormats, pickReviewFormat } from '../engine/order';
 import { QuestionView, type AnswerPayload } from '../components/QuestionView';
 import { highlight } from '../components/WordCard';
 import { CardDeck } from '../components/CardDeck';
@@ -33,10 +33,12 @@ export function Study({ index, settings, today, mode, onExit }: {
   const initial = useMemo(() => {
     const plan = planToday(index.ds, store.progress(), settings, today);
     // 새 단어(먼저 카드 덱으로 공부) + 복습을 문제 단위로 섞는다. 같은 단어는 연달아 나오지 않게.
+    // 새 단어는 단계 시험을 모두(2문제), 복습 단어는 한 문제만.
+    const exists = (id: number) => (f: Format) => !!index.q(id, f);
     const cards: Card[] = [...(mode === 'all' ? plan.news : []), ...plan.reviews]
       .map((t) => ({
         ...t, key: `${t.itemId}#0`, retry: 0,
-        formats: pickFormats(t.formats, (f) => !!index.q(t.itemId, f)),
+        formats: t.isNew ? pickFormats(t.formats, exists(t.itemId)) : pickReviewFormat(t.stage, t.formats, exists(t.itemId)),
       }));
     return { cards, questions: interleave(cards.flatMap(cardQuestions)) };
   }, []);

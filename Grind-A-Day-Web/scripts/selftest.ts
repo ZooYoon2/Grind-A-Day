@@ -5,6 +5,7 @@ import { grade, worst } from '../src/engine/grader';
 import { addDays, studyDate } from '../src/engine/dates';
 import { newProgress, planToday, transition } from '../src/engine/scheduler';
 import { DEFAULT_SETTINGS } from '../src/engine/storage';
+import { pickReviewFormat } from '../src/engine/order';
 import type { Dataset, Question, StudyPolicy } from '../src/engine/types';
 
 const policy: StudyPolicy = JSON.parse(fs.readFileSync('scripts/fixtures/study_policies.json', 'utf8'))[0];
@@ -65,6 +66,17 @@ assert.equal(planToday(ds, {}, S, day).news.length, 12);
 const many: Record<number, any> = {};
 for (let i = 1; i <= 100; i++) many[1000 + i] = { ...newProgress(1000 + i, policy, '2026-01-01'), due_date: '2026-01-02' };
 const plan = planToday(ds, many, S, day);
-assert.equal(plan.news.length, 0); assert.equal(plan.reviews.length, 80);
+assert.equal(plan.news.length, 0); assert.equal(plan.reviews.length, Math.min(100, S.review_cap));
+
+// --- 복습 출제: 단어당 1문제, 뜻 고르기 2종 + 철자(단계별 힌트 여부) 중 하나
+const all = () => true;
+for (let i = 0; i < 50; i++) {
+  const f1 = pickReviewFormat(1, ['mc_en_ko', 'listen_pick'], all);
+  assert.equal(f1.length, 1); assert.ok(['mc_en_ko', 'mc_ko_en', 'spell_hint'].includes(f1[0]));
+  const f4 = pickReviewFormat(4, ['spell_nohint', 'speak_read'], all);
+  assert.equal(f4.length, 1); assert.ok(['mc_en_ko', 'mc_ko_en', 'spell_nohint'].includes(f4[0]));
+}
+assert.deepEqual(pickReviewFormat(2, ['spell_hint'], (f) => f === 'spell_nohint'), ['spell_nohint']);
+assert.deepEqual(pickReviewFormat(5, ['cloze_fresh', 'speak_sentence'], () => false), ['cloze_fresh']);
 
 console.log('selftest OK');

@@ -7,13 +7,26 @@ const K = {
   progress: 'vsrs.user_progress',
   attempts: 'vsrs.attempts',
   sessions: 'vsrs.study_sessions',
+  migrations: 'vsrs.migrations',
 };
+
+/**
+ * 복습을 단어당 1문제로 바꾸면서(2026-12-20) 하루 복습 상한(단어 수)을 2배로 올린다.
+ * 예전 30단어 × 2문제 = 60문제 → 이제 60단어 × 1문제. 저장된 설정에 한 번만 적용.
+ */
+function migrateSettings() {
+  const done = read<string[]>(K.migrations, []);
+  if (done.includes('review_one_question')) return;
+  const saved = read<Partial<Settings> | null>(K.settings, null);
+  if (saved && typeof saved.review_cap === 'number') write(K.settings, { ...saved, review_cap: Math.min(1000, saved.review_cap * 2) });
+  write(K.migrations, [...done, 'review_one_question']);
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   timezone: 'Asia/Seoul',
   day_start_hour: 4,
   daily_new_limit: 12,
-  review_cap: 80,
+  review_cap: 160, // 복습 단어 수 (단어당 1문제)
   backlog_stop: 100,
   no_new_weekday: null,
   leech_threshold: 3,
@@ -35,7 +48,7 @@ function write(key: string, value: unknown) {
 }
 
 export const store = {
-  settings: (): Settings => ({ ...DEFAULT_SETTINGS, ...read<Partial<Settings>>(K.settings, {}) }),
+  settings: (): Settings => { migrateSettings(); return { ...DEFAULT_SETTINGS, ...read<Partial<Settings>>(K.settings, {}) }; },
   saveSettings: (s: Settings) => write(K.settings, s),
 
   progress: (): Record<number, Progress> => read(K.progress, {}),
