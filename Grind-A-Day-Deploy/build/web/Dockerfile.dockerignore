@@ -1,0 +1,9 @@
+# 전부 막고, 빌드에 필요한 것만 연다. .env.local 같은 개인 설정이 빌드 컨테이너로 넘어가지 않는다
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.ts
+!index.html
+!public
+!src

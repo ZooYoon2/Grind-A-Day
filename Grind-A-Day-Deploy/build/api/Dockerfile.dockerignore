@@ -1,0 +1,7 @@
+# 전부 막고, 빌드에 필요한 것만 연다. config/ 나 .env 가 폴더에 있어도 빌드 컨테이너로 넘어가지 않는다
+*
+!gradle
+!gradlew
+!build.gradle.kts
+!settings.gradle.kts
+!src/main

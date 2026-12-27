@@ -38,7 +38,7 @@
 | 웹 프론트 | `npm run dev` → `:5173` | `npm run build` → `dist/`를 정적 호스팅에 업로드 | npm / Vite |
 | 콘텐츠 변환 | `node content/build-data.mjs` (콘텐츠를 고칠 때만) | — (결과 `V2__seed_content.sql`이 jar 에 포함됨) | Node 내장만 |
 | DB | `docker compose up -d` (이 저장소) → `:5432` | Deploy 저장소 compose의 `db` 컨테이너 | Docker |
-| 배포 이미지 | — | `Grind-A-Day-Deploy/build.sh` → `grindaday-web`(nginx) + `grindaday-api`(Spring, 여러 대 가능) ([deployment.md](../deploy/deployment.md)) | Docker |
+| 배포 이미지 | — | `Grind-A-Day-Deploy/build.sh` (빌드용 컨테이너) → `grindaday-web`(nginx) + `grindaday-api`(Spring, 여러 대 가능) ([deployment.md](../deploy/deployment.md)) | Docker |
 
 ## 계층별 역할
 
@@ -97,7 +97,7 @@ Grind-A-Day/                      # 작업 공간 (Git 아님). AI 작업은 여
 │   ├── content/                  #    콘텐츠 원본(vocab_raw.json)과 생성기(build-data.mjs) → V2__seed_content.sql
 │   └── docs/                     #    설계·API 명세·학습 문서 (모든 클라이언트가 보는 기준)
 │
-├── Grind-A-Day-Deploy/           # ── 저장소 ③ 배포 이미지. base/{api,web} + app/{api,web}, build.sh, 운영 compose (web·api·db)
+├── Grind-A-Day-Deploy/           # ── 저장소 ③ 배포 이미지. base/{api,web} + build/{api,web} + app/{api,web}, test.sh, build.sh, 운영 compose (web·api·db)
 │
 └── Grind-A-Day-Web/              # ── 저장소 ② 웹 클라이언트 (AI 생성, React + Vite). VS Code로 연다
     ├── package.json, vite.config.ts
