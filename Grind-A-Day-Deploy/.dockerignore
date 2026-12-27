@@ -1,0 +1,4 @@
+# 앱 이미지(app/*/Dockerfile)를 만들 때 Docker 에 넘길 파일. .env 와 backups/ 가 이미지에 들어갈 길을 막는다
+*
+!artifacts
+!app/web/nginx.conf

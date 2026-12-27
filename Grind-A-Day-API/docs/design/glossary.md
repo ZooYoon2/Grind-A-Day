@@ -13,6 +13,9 @@
 | API 명세 | URL·메서드·요청/응답 모양에 대한 약속 | [api/](../api/README.md). 서버와 클라이언트가 공유하는 유일한 것 |
 | WEB / WAS / DB | 3계층 구성. WEB = 정적 파일과 요청 전달(nginx), WAS = 앱 로직(Spring Boot), DB = 데이터 저장 | 배포 compose 의 `web`, `api`, `db` 서비스 |
 | 이미지 (image) | 컨테이너를 만드는 틀. 실행에 필요한 파일을 묶은 것 | `grindaday-api`(JRE + jar), `grindaday-web`(nginx + dist) |
+| 빌드용 컨테이너 | 결과물(jar, dist)을 만들 때만 쓰고 버리는 컨테이너. 실행용 이미지에는 결과물만 옮긴다 | `Grind-A-Day-Deploy/build/{api,web}/Dockerfile` |
+| 빌드 컨텍스트 | `docker build`가 Docker 에 넘기는 폴더. `.dockerignore`로 막은 파일은 넘어가지 않는다 | `build/api/Dockerfile.dockerignore`는 전부 막고 소스만 연다 |
+| Docker 소켓 | Docker 엔진에 명령을 보내는 통로. 컨테이너에 넘기면 그 컨테이너가 호스트의 모든 컨테이너와 파일을 다룰 수 있다 | 빌드용 컨테이너에는 넘기지 않는다 |
 | 컨테이너 (container) | 이미지로 띄운 실행 단위 하나 | `api-1`, `api-2`, `db-1` … |
 | Docker Compose | 컨테이너 여러 개를 yml 파일 하나로 정의하고 한 번에 띄우는 도구 | 개발용 `Grind-A-Day-API/docker-compose.yml`(DB만), 운영용 `Grind-A-Day-Deploy/docker-compose.yml`(web·api·db) |
 | 볼륨 (volume) | 컨테이너를 지워도 남는 저장 공간 | `pgdata` — PostgreSQL 데이터. `docker compose down -v`의 `-v`가 이것까지 지운다 |

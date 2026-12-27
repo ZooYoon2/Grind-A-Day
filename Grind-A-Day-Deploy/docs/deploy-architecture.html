@@ -92,13 +92,13 @@ ul.notes b { color: var(--fg); }
         <svg viewBox="0 0 1020 370" role="img" aria-label="API와 Web 저장소를 각각 jar와 dist로 빌드하고, build.sh가 artifacts에 모은 뒤 grindaday-api와 grindaday-web 이미지를 만든다. 두 앱 이미지는 각각 base-api, base-web 베이스 이미지 위에 올라간다.">
           <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
           <rect class="zone" x="10" y="10" width="690" height="350" rx="10"/>
-          <text class="zone-t" x="26" y="32">빌드하는 PC — bash build.sh (JDK · Gradle · Node는 여기서만 사용)</text>
+          <text class="zone-t" x="26" y="32">배포하는 곳 — bash build.sh (JDK · Gradle · Node는 빌드용 컨테이너 안에만)</text>
 
           <rect class="b-api" x="30" y="55" width="190" height="90" rx="8"/>
           <text class="t" x="125" y="94" text-anchor="middle">Grind-A-Day-API</text>
           <text class="s" x="125" y="116" text-anchor="middle">Kotlin + Spring 소스</text>
           <line class="ar" x1="220" y1="105" x2="326" y2="105" marker-end="url(#m1)"/>
-          <text class="lbl" x="273" y="94" text-anchor="middle">test bootJar</text>
+          <text class="lbl" x="273" y="94" text-anchor="middle">bootJar</text>
           <rect class="b-api" x="330" y="75" width="150" height="60" rx="8"/>
           <text class="t m" x="405" y="101" text-anchor="middle">app.jar</text>
           <text class="s" x="405" y="121" text-anchor="middle">Tomcat 내장</text>
@@ -107,7 +107,7 @@ ul.notes b { color: var(--fg); }
           <text class="t" x="125" y="264" text-anchor="middle">Grind-A-Day-Web</text>
           <text class="s" x="125" y="286" text-anchor="middle">React + TS 소스</text>
           <line class="ar" x1="220" y1="275" x2="326" y2="275" marker-end="url(#m1)"/>
-          <text class="lbl" x="273" y="264" text-anchor="middle">test build</text>
+          <text class="lbl" x="273" y="264" text-anchor="middle">npm build</text>
           <text class="s" x="273" y="293" text-anchor="middle">API 주소 = /</text>
           <rect class="b-web" x="330" y="245" width="150" height="60" rx="8"/>
           <text class="t m" x="405" y="271" text-anchor="middle">dist/</text>
@@ -142,7 +142,7 @@ ul.notes b { color: var(--fg); }
           <text class="s" x="892" y="340" text-anchor="middle">Ubuntu 24.04 · nginx</text>
         </svg>
       </div>
-      <figcaption>베이스 이미지(파랑)는 처음 한 번만 만들고, JRE·nginx·OS를 바꿀 때만 태그 숫자를 올려 다시 만듭니다. 앱 이미지는 <code>build.sh</code>를 실행할 때마다 날짜-시각 태그와 <code>latest</code>로 새로 만듭니다. 이미지 안에는 JDK, Gradle, Node, 소스 코드가 없습니다.</figcaption>
+      <figcaption>베이스 이미지(파랑)는 처음 한 번만 만들고, JRE·nginx·OS를 바꿀 때만 태그 숫자를 올려 다시 만듭니다. 앱 이미지는 <code>build.sh</code>를 실행할 때마다 날짜-시각 태그와 <code>latest</code>로 새로 만듭니다. 이미지 안에는 JDK, Gradle, Node, 소스 코드가 없습니다. 테스트는 여기 오기 전에 개발하는 곳에서 <code>test.sh</code>로 끝냅니다.</figcaption>
     </figure>
   </section>
 
@@ -246,7 +246,7 @@ docker version          # Client와 Server가 모두 나오면 준비 끝</pre><
       <li><b>비밀번호 파일 만들기</b> — Git Bash에서 Deploy 저장소로 이동합니다.
         <pre>cd /d/Grind-A-Day/Grind-A-Day-Deploy
 cp .env.example .env    # .env 를 열어 DB_PASSWORD 를 긴 무작위 값으로 바꿈</pre></li>
-      <li><b>이미지 만들기</b> — API 테스트(Docker로 PostgreSQL을 띄워 검사), Web 테스트, 빌드, 이미지 4개. 처음에는 베이스 이미지 때문에 몇 분 걸립니다.
+      <li><b>이미지 만들기</b> — 빌드용 컨테이너에서 jar와 dist를 만들고 이미지 4개로 포장합니다. 처음에는 라이브러리와 베이스 이미지를 받느라 몇 분 걸립니다.
         <pre>bash build.sh
 docker images | grep grindaday   # base-api, base-web, api, web 4종</pre></li>
       <li><b>띄우기</b> — 빈 DB에 Flyway가 V1(테이블)과 V2(콘텐츠 데이터)를 실행합니다. Flyway는 DB 잠금을 잡으므로 api 여러 대가 동시에 떠도 한 대만 실행하고 나머지는 기다립니다.
@@ -274,6 +274,7 @@ docker stats --no-stream</td><td class="why">healthy 여부, 컨테이너별 CPU
           <tr><th>로그 보기</th><td class="cmd">docker compose logs -f api
 docker compose logs -f web</td><td class="why">Ctrl+C로 빠져나옴. 여러 대면 api-1, api-2 줄 앞에 이름이 붙음</td></tr>
           <tr><th>새 버전 배포</th><td class="cmd">bash build.sh
+./backup.sh             # DB 구조가 바뀌는 배포면
 docker compose up -d --scale api=&lt;현재 대수&gt;
 docker compose restart web</td><td class="why">바뀐 이미지의 컨테이너만 새로 만듦. api가 새로 뜨면 IP가 바뀌므로 web 재시작이 필요</td></tr>
           <tr><th>API 대수 바꾸기</th><td class="cmd">docker compose up -d --scale api=2
@@ -304,14 +305,14 @@ bash build.sh</td><td class="why">JRE·nginx 보안 패치 등. 새 태그로 �
         <thead><tr><th style="width:28%">증상</th><th style="width:36%">원인</th><th>해결</th></tr></thead>
         <tbody>
           <tr><th><code>failed to connect to the docker API ... dockerDesktopLinuxEngine</code></th><td>Docker Desktop 앱이 실행되지 않아 엔진이 꺼져 있음 (<code>docker</code> 명령만 설치된 상태)</td><td>Docker Desktop 실행 → 왼쪽 아래 "Engine running" 확인 → <code>docker info</code>가 통하면 다시 실행. <code>build.sh</code>는 이 경우 시작하자마자 멈춤</td></tr>
-          <tr><th>API 테스트가 <code>up-to-date</code> / <code>skipped</code></th><td>Gradle이 지난 결과(Docker 없을 때 skipped)를 재사용</td><td><code>build.sh</code>는 <code>cleanTest</code>로 매번 다시 돌리고, skipped가 있으면 멈춤</td></tr>
+          <tr><th>API 테스트가 <code>up-to-date</code> / <code>skipped</code></th><td>Gradle이 지난 결과(Docker 없을 때 skipped)를 재사용</td><td><code>test.sh</code>는 <code>cleanTest</code>로 매번 다시 돌리고, skipped가 있으면 멈춤</td></tr>
           <tr><th>화면은 뜨는데 API가 502</th><td>api를 새로 띄워 IP가 바뀌었는데 nginx가 옛 IP를 가지고 있음</td><td><code>docker compose restart web</code></td></tr>
           <tr><th>api가 계속 unhealthy / 재시작</th><td>DB 접속 실패, Flyway 실패 (예: 적용된 마이그레이션 파일이 바뀌어 체크섬 불일치)</td><td><code>docker compose logs api</code>로 첫 에러 확인</td></tr>
           <tr><th><code>DB_PASSWORD 를 .env 에 설정하세요</code></th><td><code>.env</code> 없음</td><td><code>cp .env.example .env</code> 후 값 입력</td></tr>
           <tr><th>비밀번호를 바꿨더니 DB 접속 실패</th><td>DB 비밀번호는 볼륨이 처음 생길 때만 적용</td><td>psql에서 <code>ALTER USER</code>로 바꾸거나 <code>down -v</code></td></tr>
           <tr><th>80 포트 사용 중</th><td>다른 프로그램이 80을 씀</td><td><code>.env</code>에 <code>APP_PUBLISH=8000</code> → http://localhost:8000</td></tr>
           <tr><th><code>bash\r: No such file</code></th><td>스크립트가 CRLF로 저장됨</td><td><code>sed -i 's/\r$//' build.sh</code>, <code>.gitattributes</code> 확인</td></tr>
-          <tr><th>웹이 <code>C:/Program Files/Git/api</code>를 부름</th><td>Git Bash가 <code>/</code>를 경로로 변환</td><td><code>build.sh</code>로만 빌드 (변환을 막아 둠)</td></tr>
+          <tr><th>웹이 <code>C:/Program Files/Git/api</code>를 부름</th><td>Git Bash가 <code>/</code>를 경로로 변환</td><td><code>build.sh</code>로 빌드 (주소를 컨테이너 안에서 정해 변환되지 않음)</td></tr>
         </tbody>
       </table>
     </div>
@@ -327,7 +328,9 @@ bash build.sh</td><td class="why">JRE·nginx 보안 패치 등. 새 태그로 �
           <tr><th><code>base/web/Dockerfile</code></th><td>베이스 <code>grindaday-base-web:1</code> — Ubuntu 24.04 + nginx</td></tr>
           <tr><th><code>app/api/Dockerfile</code></th><td>jar COPY, <code>java -jar</code> 실행 (app 계정)</td></tr>
           <tr><th><code>app/web/Dockerfile</code>, <code>app/web/nginx.conf</code></th><td>dist COPY, nginx 설정(정적 파일 + 로드밸런서)</td></tr>
-          <tr><th><code>build.sh</code></th><td>API·Web 테스트와 빌드 → <code>artifacts/</code> → 이미지 4개</td></tr>
+          <tr><th><code>build/api/Dockerfile</code>, <code>build/web/Dockerfile</code></th><td>빌드용 컨테이너. 소스를 받아 jar와 dist만 내보냄</td></tr>
+          <tr><th><code>test.sh</code></th><td>API·Web 테스트. 개발하는 곳에서 실행</td></tr>
+          <tr><th><code>build.sh</code></th><td>API·Web 빌드 → <code>artifacts/</code> → 이미지 4개. 테스트는 안 함</td></tr>
           <tr><th><code>docker-compose.yml</code></th><td>web · api · db 서비스, 헬스 체크, 자원 상한</td></tr>
           <tr><th><code>.env.example</code> → <code>.env</code></th><td><code>DB_PASSWORD</code>, <code>APP_PUBLISH</code>, <code>APP_VERSION</code>, <code>API_MEM_LIMIT</code>, <code>API_CPUS</code> (<code>.env</code>는 커밋 안 함)</td></tr>
           <tr><th><code>docs/deploy-architecture.*</code></th><td>이 문서 (html이 원본, pdf는 인쇄본)</td></tr>
