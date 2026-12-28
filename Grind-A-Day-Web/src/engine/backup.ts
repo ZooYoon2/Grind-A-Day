@@ -60,7 +60,7 @@ export function readLegacyRecords(): unknown | null {
   return { schema_version: 1, user_settings: settings, user_progress: progress, attempts, study_sessions: read('vsrs.study_sessions') ?? [] };
 }
 
-/** 옮긴 뒤에도 원본은 지우지 않고 표시만 남긴다 */
+/** 옮겼거나 옮기지 않기로 했을 때. 원본은 지우지 않고 표시만 남긴다 */
 export function markLegacyMoved() {
   localStorage.setItem('vsrs.moved_to_server', JSON.stringify(new Date().toISOString()));
 }

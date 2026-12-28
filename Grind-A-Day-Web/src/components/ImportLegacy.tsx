@@ -9,8 +9,10 @@ export function ImportLegacy() {
   const [legacy] = useState(readLegacyRecords);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  if (!legacy) return null;
+  const [dismissed, setDismissed] = useState(false);
+  if (!legacy || dismissed) return null;
   const d = parseBackup(legacy);
+  const serverWords = Object.keys(store.progress()).length;
 
   const move = async () => {
     const replace = store.hasRecords();
@@ -22,7 +24,14 @@ export function ImportLegacy() {
   return (
     <div className="notice">
       이 브라우저에 예전 학습 기록이 있어요 (단어 {d.progress.length}개, 답안 {d.attempts.length}개).
-      <button className="block" disabled={busy} onClick={move}>{busy ? '옮기는 중…' : '서버로 옮기기'}</button>
+      {/* 서버에 기록이 있으면 옮기기가 곧 지우고 바꾸기다. 무엇이 지워지는지 먼저 보이고, 안 옮기는 쪽도 고를 수 있게 한다 */}
+      {store.hasRecords() && <div>서버에는 이미 다른 기록이 있어요 (단어 {serverWords}개). 지금 화면은 서버 기록이에요.</div>}
+      {store.hasRecords() && (
+        <button className="block" disabled={busy} onClick={() => { markLegacyMoved(); setDismissed(true); }}>서버 기록 그대로 쓰기</button>
+      )}
+      <button className={store.hasRecords() ? 'ghost block' : 'block'} disabled={busy} onClick={move}>
+        {busy ? '옮기는 중…' : store.hasRecords() ? '서버 기록을 지우고 이 기록으로 바꾸기' : '서버로 옮기기'}
+      </button>
       {error && <div>{error}</div>}
     </div>
   );
