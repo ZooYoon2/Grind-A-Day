@@ -44,11 +44,11 @@ JSON 배열이고, **원소 하나가 단어 하나**입니다.
 
 | 필드 | 뜻 | 어디로 가나 |
 |---|---|---|
-| `day` | 몇 번째 날에 배우는 단어인가 (1~30) | `t_collections`(Day 묶음), `t_collection_vocab_entries`. 단어장 항목 id 순서도 결정 |
+| `day` | Part 번호 (1~30). 날짜가 아님. 필드 이름만 예전 그대로 ([D-013](../design/decisions.md)) | `t_collections`(Part 묶음), `t_collection_vocab_entries`. 단어장 항목 id 순서도 결정 |
 | `word` | 영어 단어 | `t_vocab_entries.lemma`, 한→영·듣기·철자 문제의 정답, 해설 |
 | `pos` | 품사 (`verb`, `noun` …) | `t_vocab_entries.part_of_speech`, 문제 화면의 품사 표시 |
 | `meaning_ko` | 한국어 뜻 | `t_vocab_entries.meaning_ko`, 영→한 문제의 정답, 한→영·철자 문제의 질문 |
-| `topic` | 주제 (예: `core_verbs`) | `t_vocab_entries.topic`, `t_collections.topics`(하루 최대 3개) |
+| `topic` | 주제 (예: `core_verbs`) | `t_vocab_entries.topic`, `t_collections.topics`(Part마다 최대 3개) |
 | `category`, `level` | 분류, 난이도 | **DB 에 넣지 않음** (모두 `basic`·`1`이었고 단어장 항목의 속성이 아님, D-009) |
 | `collocation`, `collocation_ko` | 자주 같이 쓰는 표현과 뜻 | `t_vocab_entries`의 같은 이름 컬럼, "소리 내어 읽기" 문제 |
 | `example_en`, `example_ko` | 기본 예문과 번역 | `t_vocab_examples` (`type`=`primary`), 빈칸 문제, 말하기 모범 문장 |
@@ -72,15 +72,15 @@ JSON 배열이고, **원소 하나가 단어 하나**입니다.
 ### 2) 변환 — 단어 1개가 행 여러 개로 펼쳐짐
 
 ```
-단어 1개 (go, Day 1, 원본에서 1번째)
- ├─ t_vocab_entries            1행   id = 1                  (Day 순 → 파일 순으로 1부터)
- ├─ t_collection_vocab_entries 1행   (collection 1, vocab_entry 1, position = 그날 안에서 순서)
+단어 1개 (go, Part 1, 원본에서 1번째)
+ ├─ t_vocab_entries            1행   id = 1                  (Part 순 → 파일 순으로 1부터)
+ ├─ t_collection_vocab_entries 1행   (collection 1, vocab_entry 1, position = 그 Part 안에서 순서)
  ├─ t_questions                9행   id = 11 ~ 19   (vocab_entry id × 10 + 형태 번호)
  ├─ t_question_vocab_entries   9행   문제 ↔ 단어 연결
  └─ t_explanations             7행   id = 문제 id   (채점하지 않는 말하기 2종은 해설 없음)
 
 전체: t_vocab_entries 900, t_questions 8,100, t_question_vocab_entries 8,100, t_explanations 6,300
-     t_collections 30 (Day 마다 1개), t_study_policies 1 (생성기 안의 POLICY 상수)
+     t_collections 30 (Part 마다 1개), t_study_policies 1 (생성기 안의 POLICY 상수)
 ```
 
 ### 문제 형태 9종
@@ -112,11 +112,12 @@ JSON 배열이고, **원소 하나가 단어 하나**입니다.
 api 가 뜰 때 Spring Boot 가 Flyway 를 먼저 실행합니다. 웹 요청을 받기 전입니다.
 
 1. `flyway_schema_history` 테이블을 보고 "이 DB 에 어떤 버전까지 적용됐나"를 확인합니다.
-2. 적용되지 않은 `V*.sql`을 버전 순서대로 실행합니다. 빈 DB 라면 V1(테이블) → V2(데이터)입니다.
+2. 적용되지 않은 `V*.sql`을 버전 순서대로 실행합니다. 빈 DB 라면 V1(테이블) → V2(데이터) → V3(사용자 테이블) → V4(Day → Part)입니다.
 3. 실행한 파일마다 버전, 이름, **체크섬**(파일 내용으로 계산한 값)을 기록합니다.
 4. 다음 기동부터는 V1·V2 를 건너뜁니다. 대신 체크섬을 다시 계산해서 기록과 다르면 **기동을 멈춥니다.** 이미 적용된 파일이 몰래 바뀌는 것을 막는 장치입니다.
 
 - api 가 여러 대 동시에 떠도 안전합니다. Flyway 가 DB 잠금(advisory lock)을 잡으므로 한 대만 실행하고 나머지는 기다렸다가 "이미 적용됨"으로 넘어갑니다.
+- V2 는 `Day 1`, `day_number`로 넣고 V4 가 `Part 1`, `part_number`로 바꿉니다. 적용된 V2 를 고칠 수 없어서 옛 이름이 파일에 남아 있습니다.
 - V2 는 한 트랜잭션입니다. 중간에 실패하면 전부 취소되고, 기록도 남지 않습니다.
 
 ## 콘텐츠를 바꾸는 법
@@ -126,7 +127,7 @@ api 가 뜰 때 Spring Boot 가 Flyway 를 먼저 실행합니다. 웹 요청을
 | 상황 | 방법 |
 |---|---|
 | **A. 아직 운영 DB 가 없다** (개발 DB 만 있고, 지워도 됨) | 원본 수정 → `node content/build-data.mjs --force` → `docker compose down -v && docker compose up -d` → `./gradlew bootRun` |
-| **B. 운영 DB 에 V2 가 적용됐고, 단어를 추가한다** | V2 는 그대로 둡니다. 원본 **맨 뒤에** 단어를 추가하고, 새 행만 넣는 `V3__add_words_xxx.sql`을 만듭니다 |
+| **B. 운영 DB 에 V2 가 적용됐고, 단어를 추가한다** | V2 는 그대로 둡니다. 원본 **맨 뒤에** 단어를 추가하고, 새 행만 넣는 `V5__add_words_xxx.sql`을 만듭니다 |
 | **C. 운영 DB 의 기존 단어를 고친다** (오타 등) | 새 마이그레이션에 `UPDATE t_vocab_entries SET meaning_ko = ... WHERE id = ...;`처럼 바꿀 행만 씁니다 |
 
 - B·C 용 SQL 을 자동으로 만들어 주는 기능은 아직 생성기에 없습니다. 운영 DB 가 생겨 필요해지면 추가합니다 ([roadmap.md](../roadmap.md) 5단계). 지금은 개발 DB 만 있으므로 A 로 충분합니다.

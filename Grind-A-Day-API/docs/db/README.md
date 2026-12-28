@@ -1,6 +1,6 @@
 # DB 문서
 
-- **정의 위치:** `src/main/resources/db/migration/V1__schema.sql` (테이블, 직접 작성), `V2__seed_content.sql` (콘텐츠 데이터, 자동 생성), `V3__user_tables.sql` (사용자와 학습 기록)
+- **정의 위치:** `src/main/resources/db/migration/V1__schema.sql` (테이블, 직접 작성), `V2__seed_content.sql` (콘텐츠 데이터, 자동 생성), `V3__user_tables.sql` (사용자와 학습 기록), `V4__rename_day_to_part.sql` (Day → Part 이름 변경)
 - **엔티티:** `content/ContentEntities.kt`, `user/UserEntities.kt`, `study/StudyEntities.kt` — 기동할 때 `ddl-auto=validate`가 엔티티와 실제 테이블 모양을 비교하고, 다르면 서버가 뜨지 않습니다.
 - 조회 API 하나가 테이블 하나에 해당합니다. 다만 **API 응답 필드 이름은 DB 이름과 다를 수 있습니다** ([DB 이름과 API 이름](#db-이름과-api-이름)).
 
@@ -10,7 +10,7 @@
 
 | 기능 | 테이블 | 상태 |
 |---|---|---|
-| [Day별 단어 보기](features/day-words.md) | t_collections, t_collection_vocab_entries, t_vocab_entries, t_vocab_examples | ✅ 1단계 |
+| [Part별 단어 보기](features/part-words.md) | t_collections, t_collection_vocab_entries, t_vocab_entries, t_vocab_examples | ✅ 1단계 |
 | [문제 풀기](features/solve-question.md) | t_vocab_entries, t_vocab_examples, t_question_vocab_entries, t_questions, t_explanations | ✅ 1단계 |
 | [답안 제출·채점](features/submit-attempt.md) | t_questions, t_explanations, t_attempts, t_study_sessions | 저장 ✅ / 서버 채점 ⬜ 2단계 |
 | [복습 스케줄](features/review-schedule.md) | t_study_policies, t_vocab_entries, t_user_progress, t_user_settings, t_users | 저장 ✅ / 서버 계산 ⬜ 3단계 |
@@ -26,8 +26,8 @@
 | [t_questions](tables/t_questions.md) | 8,100 | 문제 (단어당 9형태) | `id` | — |
 | [t_question_vocab_entries](tables/t_question_vocab_entries.md) | 8,100 | 문제 ↔ 단어 연결 | (`question_id`, `vocab_entry_id`) | → t_questions, → t_vocab_entries |
 | [t_explanations](tables/t_explanations.md) | 6,300 | 문제 해설 | `id` | → t_questions |
-| [t_collections](tables/t_collections.md) | 30 | Day 1~30 묶음 | `id` | — |
-| [t_collection_vocab_entries](tables/t_collection_vocab_entries.md) | 900 | Day ↔ 단어 연결 | (`collection_id`, `vocab_entry_id`) | → t_collections, → t_vocab_entries |
+| [t_collections](tables/t_collections.md) | 30 | Part 1~30 묶음 | `id` | — |
+| [t_collection_vocab_entries](tables/t_collection_vocab_entries.md) | 900 | Part ↔ 단어 연결 | (`collection_id`, `vocab_entry_id`) | → t_collections, → t_vocab_entries |
 | [t_study_policies](tables/t_study_policies.md) | 1 | 복습(SRS) 규칙 | `id` | — |
 | [t_users](tables/t_users.md) | 사용자 수 | 사용자 | `id` | — |
 | [t_user_settings](tables/t_user_settings.md) | 사용자당 최대 1 | 설정 | `user_id` | → t_users |
@@ -54,7 +54,7 @@
 
 | 대상 | 규칙 | 예 |
 |---|---|---|
-| 모든 이름 | 소문자 snake_case. PostgreSQL 은 따옴표 없는 대문자를 소문자로 바꾸므로 대문자를 쓰지 않습니다 | `day_number` |
+| 모든 이름 | 소문자 snake_case. PostgreSQL 은 따옴표 없는 대문자를 소문자로 바꾸므로 대문자를 쓰지 않습니다 | `part_number` |
 | 테이블 | `t_` 접두어 + 복수형 | `t_questions` |
 | 범용 단어 | 단독으로 쓰지 않고 **소속을 앞에** 붙입니다. `examples`, `items`, `notes`처럼 무엇의 것인지 이름만으로 알 수 없는 단어 | `t_vocab_examples` (`t_examples` 아님) |
 | 연결 테이블 (N:M) | `t_<A>_<B>` (B 는 복수형) | `t_question_vocab_entries` |
@@ -64,7 +64,7 @@
 | 인덱스 | `idx_<테이블에서 t_ 뺀 이름>_<컬럼>` | `idx_explanations_question_id` |
 | UNIQUE · CHECK 제약 | `uq_…` · `ck_…` (뒤는 인덱스와 같음) | `uq_vocab_entries_lemma_part_of_speech`, `ck_vocab_examples_type` |
 
-Kotlin 엔티티는 `t_` 없이 단수 PascalCase(`VocabEntry`), 속성은 camelCase(`dayNumber`)이고 `@Table`·`@Column`이 DB 이름과 잇습니다.
+Kotlin 엔티티는 `t_` 없이 단수 PascalCase(`VocabEntry`), 속성은 camelCase(`partNumber`)이고 `@Table`·`@Column`이 DB 이름과 잇습니다.
 
 ## DB 이름과 API 이름
 
@@ -85,7 +85,7 @@ DB 이름을 정리하면서(D-008) **API 응답은 예전 이름을 유지했�
 | `t_explanations.type` | `kind` |
 | (없음 — 지움) | `target` = `null`, `reveal_when` = `"after_attempt"` 고정 |
 | `t_study_policies.type` | `policy_type` |
-| `t_collections.day_number` | `day_no` |
+| `t_collections.part_number` | `part_no` |
 | `t_collection_vocab_entries` | `/api/collection-items` |
 | `t_collection_vocab_entries.vocab_entry_id` | `item_id` |
 | `t_user_progress.vocab_entry_id` | `user_progress[].item_id` |
@@ -108,11 +108,11 @@ DB 이름을 정리하면서(D-008) **API 응답은 예전 이름을 유지했�
 
 | id | 규칙 | 예 |
 |---|---|---|
-| `t_vocab_entries.id` | 원본 순서(Day → 파일 순서)대로 1부터 | go = 1 |
+| `t_vocab_entries.id` | 원본 순서(Part → 파일 순서)대로 1부터 | go = 1 |
 | `t_vocab_examples.id` | `vocab_entry.id × 10 + 순번` (primary 1, fresh 2) | 단어 1번의 예문 = 11, 12 |
 | `t_questions.id` | `vocab_entry.id × 10 + 형태 번호(1~9)` | 단어 1번의 문제 = 11~19 |
 | `t_explanations.id` | `question.id`와 같음 | 11 |
-| `t_collections.id` | `day_number`와 같음 | Day 3 = 3 |
+| `t_collections.id` | `part_number`와 같음 | Part 3 = 3 |
 
 id 가 원본 순서로 정해지므로, 원본에 단어를 추가할 때는 **맨 뒤에만** 추가합니다. 중간에 넣으면 뒤쪽 id 가 모두 밀립니다 ([content-pipeline.md](content-pipeline.md#콘텐츠를-바꾸는-법)).
 

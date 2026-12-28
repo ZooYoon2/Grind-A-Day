@@ -30,13 +30,13 @@
 
 | 용어 | 뜻 | 이 프로젝트에서는 |
 |---|---|---|
-| 콘텐츠 | 모든 사용자에게 같은, 읽기 전용 학습 자료 | 단어·문제·해설·Day 묶음·SRS 정책 (7개 테이블) |
+| 콘텐츠 | 모든 사용자에게 같은, 읽기 전용 학습 자료 | 단어·문제·해설·Part 묶음·SRS 정책 (7개 테이블) |
 | 사용자 데이터 | 사용자마다 다르고 계속 바뀌는 데이터 | 학습 진도·답안 기록·설정 (`t_user_progress`, `t_attempts` …) |
 | 원본 / 생성기 | 사람이 고치는 파일 / 그것을 다른 형식으로 바꾸는 스크립트 | `content/vocab_raw.json` / `content/build-data.mjs` ([content-pipeline.md](../db/content-pipeline.md)) |
 | 시드 (seed), 초기 데이터 | 빈 DB 에 처음 넣는 기본 데이터 | `V2__seed_content.sql`. 예전에는 `seed/*.json` + `ContentSeeder` |
 | 결정적 (deterministic) | 같은 입력이면 항상 같은 출력 | 생성기는 원본이 같으면 같은 SQL 을 만든다. 체크섬이 바뀌지 않게 하려는 것 |
 | 마이그레이션 (migration) | DB 구조나 데이터를 바꾸는 작업을 순서 있는 파일로 남긴 것 | `src/main/resources/db/migration/V*.sql` |
-| Flyway | 마이그레이션 파일을 순서대로 한 번씩 실행해 주는 도구. Spring Boot 가 기동 시 자동 실행 | V1 = 콘텐츠 테이블, V2 = 콘텐츠 데이터, V3 = 사용자 테이블 |
+| Flyway | 마이그레이션 파일을 순서대로 한 번씩 실행해 주는 도구. Spring Boot 가 기동 시 자동 실행 | V1 = 콘텐츠 테이블, V2 = 콘텐츠 데이터, V3 = 사용자 테이블, V4 = Day → Part 이름 변경 |
 | 버전 마이그레이션 `V<n>__<설명>.sql` | 한 번만 실행되는 마이그레이션. 번호 순서대로 실행 | `V1__schema.sql`, `V2__seed_content.sql` |
 | 반복 마이그레이션 `R__<설명>.sql` | 파일 내용이 바뀔 때마다 다시 실행되는 마이그레이션 | 쓰지 않음 ([content-pipeline.md](../db/content-pipeline.md#왜-반복-마이그레이션r__을-쓰지-않았나)) |
 | `flyway_schema_history` | Flyway 가 "어떤 파일을 언제 적용했나"를 적는 테이블 | psql 에서 `select * from flyway_schema_history;` |
@@ -109,7 +109,7 @@
 | question | 단어장 항목을 묻는 문제 하나. 단어당 9개 | `t_questions` |
 | 문제 형태 (type) | 문제 형태 9종 (`mc_en_ko`, `cloze_fresh` …) | `t_questions.type` (API `format`, [content-pipeline.md](../db/content-pipeline.md#문제-형태-9종)) |
 | answer_type | 채점 방식: `choice` 보기 선택, `exact_text` 직접 입력, `ungraded` 채점 안 함(말하기) | `t_questions.answer_type` |
-| collection / Day | 하루 분량 단어 묶음 | `t_collections` (`type = day_pack`) |
+| collection / Part | 단어 30개 묶음. 날짜와 상관없음 | `t_collections` (`type = part`) |
 | SRS (간격 반복) | 맞히면 복습 간격을 늘리고 틀리면 줄이는 학습법 | `t_study_policies.params.stages` |
 | stage | SRS 단계 0~6. 단계마다 간격과 시험 형태가 정해져 있음 | `stages[].interval`, `stages[].tests` |
 | near_miss | 오타 1글자 정도로 거의 맞힌 답 | 웹 `grader.ts` |

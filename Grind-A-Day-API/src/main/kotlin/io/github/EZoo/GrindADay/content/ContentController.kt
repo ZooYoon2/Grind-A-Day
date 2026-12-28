@@ -34,7 +34,7 @@ data class ExplanationDto(
     val id: Long, val questionId: Long, val kind: String, val target: String?, val body: String, val revealWhen: String,
 )
 data class StudyPolicyDto(val id: Long, val name: String, val policyType: String, @get:JsonRawValue val params: String)
-data class CollectionDto(val id: Long, val type: String, val dayNo: Int, val title: String, @get:JsonRawValue val topics: String)
+data class CollectionDto(val id: Long, val type: String, val partNo: Int, val title: String, @get:JsonRawValue val topics: String)
 data class CollectionItemDto(val collectionId: Long, val itemId: Long, val position: Int)
 // counts 는 매번 DB 에서 센다. 예전의 schema_version·generated_at 은 seed/meta.json 파일에만 있던 값이라 파일과 함께 없앴다.
 data class MetaDto(val counts: Map<String, Long>)
@@ -51,7 +51,7 @@ fun Question.toDto() = QuestionDto(id, type, answerType, prompt, answerKey, diff
 fun QuestionVocabEntry.toDto() = QuestionItemDto(questionId, itemId = vocabEntryId, role = "tests")
 fun Explanation.toDto() = ExplanationDto(id, questionId, kind = type, target = null, body = body, revealWhen = "after_attempt")
 fun StudyPolicy.toDto() = StudyPolicyDto(id, name, type, params)
-fun Collection.toDto() = CollectionDto(id, type, dayNumber, title, topics)
+fun Collection.toDto() = CollectionDto(id, type, partNumber, title, topics)
 fun CollectionVocabEntry.toDto() = CollectionItemDto(collectionId, itemId = vocabEntryId, position = position)
 
 @RestController
@@ -110,7 +110,7 @@ class ContentController(
     fun collectionItemsOf(@PathVariable id: Long): List<ItemDto> {
         val ids = collectionVocabEntries.findByCollectionIdOrderByPosition(id).map { it.vocabEntryId }
         val found = vocabEntries.findAllById(ids).associateBy { it.id }
-        return toItemDtos(ids.mapNotNull { found[it] })   // Day 안의 순서(position) 유지
+        return toItemDtos(ids.mapNotNull { found[it] })   // Part 안의 순서(position) 유지
     }
 
     @GetMapping("/collection-items")
@@ -123,7 +123,7 @@ class ContentController(
             "items" to vocabEntries.count(),
             "questions" to questions.count(),
             "explanations" to explanations.count(),
-            "days" to collections.count(),
+            "parts" to collections.count(),
         ),
     )
 

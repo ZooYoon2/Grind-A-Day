@@ -7,7 +7,7 @@ import java.io.Serializable
 // 테이블은 Flyway(db/migration/V1__schema.sql)가 만들고, Hibernate 는 모양이 맞는지 검사만 한다(ddl-auto=validate).
 // 데이터도 Flyway(V2__seed_content.sql, content/build-data.mjs 가 생성)가 넣는다. 앱 코드는 이 테이블을 읽기만 한다.
 //
-// 이름: DB 는 t_ 접두어 + snake_case(t_vocab_entries.day_number), Kotlin 은 접두어 없는 camelCase(VocabEntry.dayNumber).
+// 이름: DB 는 t_ 접두어 + snake_case(t_collections.part_number), Kotlin 은 접두어 없는 camelCase(Collection.partNumber).
 //  @Table(name)·@Column(name) 이 둘을 잇는다. API 응답 필드 이름은 DB 와 별개로 ContentController 의 DTO 가 정한다.
 //
 // JSON 필드(prompt, answer_key, params, topics)는 PostgreSQL jsonb 컬럼이다.
@@ -98,7 +98,7 @@ class StudyPolicy(
 class Collection(
     @Id val id: Long,
     @Column(nullable = false) val type: String,
-    @Column(name = "day_number", nullable = false) val dayNumber: Int,
+    @Column(name = "part_number", nullable = false) val partNumber: Int,
     @Column(nullable = false) val title: String,
     @Column(nullable = false, columnDefinition = "jsonb") val topics: String,
 )

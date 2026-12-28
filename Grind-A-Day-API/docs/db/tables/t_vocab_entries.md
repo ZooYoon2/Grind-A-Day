@@ -1,6 +1,6 @@
 # t_vocab_entries — 단어장 항목
 
-[← DB 문서](../README.md) · 900행 · 쓰는 기능: [Day별 단어 보기](../features/day-words.md), [문제 풀기](../features/solve-question.md)
+[← DB 문서](../README.md) · 900행 · 쓰는 기능: [Part별 단어 보기](../features/part-words.md), [문제 풀기](../features/solve-question.md)
 
 학습할 영어 표제어 하나가 한 행입니다. `vocab`는 vocabulary(어휘)의 줄임말이고, "단어장에 오른 항목"이라는 뜻입니다.
 단어마다 하나뿐인 값은 모두 이 테이블의 컬럼이고, 여러 개일 수 있는 예문은 [`t_vocab_examples`](t_vocab_examples.md)에 있습니다 ([D-009](../../design/decisions.md)).
@@ -8,7 +8,7 @@ API 에서는 예전 이름 그대로 `/api/items`, `title`, `note`로 나갑니
 
 | 컬럼 | 타입 | NULL | 키 | 설명 | 예시 |
 |---|---|---|---|---|---|
-| `id` | bigint | X | PK | 원본 순서(Day → 파일 순서)대로 1부터 | `1` |
+| `id` | bigint | X | PK | 원본 순서(Part → 파일 순서)대로 1부터 | `1` |
 | `lemma` | varchar(255) | X | UQ① | 표제어. 사전에 올리는 대표형 (동사는 원형, 명사는 단수) | `go`, `get up` |
 | `part_of_speech` | varchar(255) | X | UQ①, CHECK | 품사 (아래 허용 값) | `verb` |
 | `meaning_ko` | varchar(255) | X | | 한국어 뜻. 뜻이 여럿이면 쉼표로 묶여 있음 | `가져가다, (교통수단을) 타다` |
@@ -30,7 +30,7 @@ API 에서는 예전 이름 그대로 `/api/items`, `title`, `note`로 나갑니
 ## 이 테이블을 가리키는 외래키
 
 - [`t_vocab_examples.vocab_entry_id`](t_vocab_examples.md) — 이 단어의 예문
-- [`t_collection_vocab_entries.vocab_entry_id`](t_collection_vocab_entries.md) — 이 단어가 들어 있는 Day
+- [`t_collection_vocab_entries.vocab_entry_id`](t_collection_vocab_entries.md) — 이 단어가 들어 있는 Part
 - [`t_question_vocab_entries.vocab_entry_id`](t_question_vocab_entries.md) — 이 단어를 묻는 문제
 
 ## 아직 나누지 않은 것 (2단계)

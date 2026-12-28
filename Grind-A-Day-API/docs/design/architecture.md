@@ -60,7 +60,7 @@
 ① JVM 시작, application.properties + 환경 변수 읽기
 ② DataSource — PostgreSQL 에 연결 (DB_HOST, DB_PORT …). 실패하면 여기서 종료
 ③ Flyway — DB 잠금을 잡고 flyway_schema_history 확인
-            적용 안 된 V*.sql 만 번호 순서대로 실행    빈 DB: V1 콘텐츠 테이블 → V2 콘텐츠 데이터 → V3 사용자 테이블
+            적용 안 된 V*.sql 만 번호 순서대로 실행    빈 DB: V1 콘텐츠 테이블 → V2 콘텐츠 데이터 → V3 사용자 테이블 → V4 Day → Part 이름 변경
             적용된 파일의 체크섬이 다르면 종료         (자세히: content-pipeline.md)
 ④ Hibernate — 엔티티와 테이블 모양 비교 (ddl-auto=validate). 다르면 종료
 ⑤ 빈 생성 — Controller, Repository, CorsConfig …
@@ -95,6 +95,7 @@ Grind-A-Day/                      # 작업 공간 (Git 아님). AI 작업은 여
 │   │   └── db/migration/             # Flyway 마이그레이션 (테이블·초기 데이터는 여기서만 만든다)
 │   │       ├── V1__schema.sql            # 콘텐츠 테이블 8개 (직접 작성)
 │   │       ├── V3__user_tables.sql       # 사용자 테이블 5개 (직접 작성)
+│   │       ├── V4__rename_day_to_part.sql # 단어 묶음 이름 Day → Part (직접 작성)
 │   │       └── V2__seed_content.sql      # 콘텐츠 초기 데이터 (content/ 생성기가 만듦, 직접 고치지 않음)
 │   ├── src/test/kotlin/...           # 테스트 (Testcontainers 로 진짜 PostgreSQL)
 │   ├── docker-compose.yml        #    개발용 PostgreSQL

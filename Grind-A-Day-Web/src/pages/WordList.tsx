@@ -13,8 +13,8 @@ function statusOf(p: Progress | undefined, labels: string[]): { text: string; cl
 }
 
 export function WordList({ index, settings }: { index: Index; settings: Settings }) {
-  const days = index.ds.collections;
-  const [day, setDay] = useState(days[0]?.day_no ?? 1);
+  const parts = index.ds.collections;
+  const [part, setPart] = useState(parts[0]?.part_no ?? 1);
   const [open, setOpen] = useState<number | null>(null);
   const [q, setQ] = useState('');
   const progress = store.progress();
@@ -25,26 +25,26 @@ export function WordList({ index, settings }: { index: Index; settings: Settings
     if (term) {
       return index.ds.items.filter((i) => i.title.toLowerCase().includes(term) || i.note.meaning_ko.includes(term)).map((i) => i.id);
     }
-    return index.ds.collectionItems.filter((c) => c.collection_id === day).sort((a, b) => a.position - b.position).map((c) => c.item_id);
-  }, [day, q]);
+    return index.ds.collectionItems.filter((c) => c.collection_id === part).sort((a, b) => a.position - b.position).map((c) => c.item_id);
+  }, [part, q]);
 
   return (
     <div className="page">
       <input className="search" placeholder="단어나 뜻 검색" value={q} onChange={(e) => setQ(e.target.value)} />
       {!q && (
-        <div className="day-chips">
-          {days.map((d) => {
-            const ids = index.ds.collectionItems.filter((c) => c.collection_id === d.day_no);
+        <div className="part-chips">
+          {parts.map((p) => {
+            const ids = index.ds.collectionItems.filter((c) => c.collection_id === p.part_no);
             const seen = ids.filter((c) => progress[c.item_id]).length;
             return (
-              <button key={d.id} className={`chip ${d.day_no === day ? 'on' : ''} ${seen === ids.length ? 'full' : ''}`} onClick={() => setDay(d.day_no)}>
-                Day {d.day_no}
+              <button key={p.id} className={`chip ${p.part_no === part ? 'on' : ''} ${seen === ids.length ? 'full' : ''}`} onClick={() => setPart(p.part_no)}>
+                Part {p.part_no}
               </button>
             );
           })}
         </div>
       )}
-      {!q && <div className="muted sm topics">{days.find((d) => d.day_no === day)?.topics.join(' · ')}</div>}
+      {!q && <div className="muted sm topics">{parts.find((p) => p.part_no === part)?.topics.join(' · ')}</div>}
       <ul className="word-list">
         {list.map((id) => {
           const item = index.item.get(id)!;

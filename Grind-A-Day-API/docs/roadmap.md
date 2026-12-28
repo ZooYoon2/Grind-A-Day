@@ -44,7 +44,7 @@
 - [ ] DB 마이그레이션 (Flyway `V1__schema.sql`, `ddl-auto=validate`, JSON 컬럼 → jsonb) — 코드 작성됨, 실행 확인 필요
 - [ ] Testcontainers 통합 테스트 — 코드 작성됨, 실행 확인 필요
 - [x] 콘텐츠 시드 갱신 규칙 — 적용된 V 파일은 고치지 않고 새 버전으로 추가 ([content-pipeline.md](db/content-pipeline.md#콘텐츠를-바꾸는-법), [노트 02](study-notes/02-seed-to-flyway-migration.md))
-- [ ] 운영 DB 가 생기면: 원본에 추가한 단어만 `V3__…`로 뽑는 생성기 기능
+- [ ] 운영 DB 가 생기면: 원본에 추가한 단어만 새 `V*.sql`로 뽑는 생성기 기능
 - [x] 헬스체크 전용 주소 `/api/health` (DB 를 거치지 않음) — [decisions.md D-006](design/decisions.md#d-006-헬스체크는-db-를-안-거치는-apihealth로)
 - [ ] DB 상태까지 나눠 볼 필요가 생기면 Spring Boot Actuator `/actuator/health` (liveness / readiness) 검토
 - [ ] 배포 이미지: WEB(nginx) · WAS(Spring) · DB 컨테이너 분리, 베이스 2개 + 앱 2개 — `Grind-A-Day-Deploy`에 작성됨, 빌드 확인 필요 ([deployment.md](deploy/deployment.md))

@@ -56,7 +56,7 @@ export default function App() {
   return (
     <div className="app">
       <SaveStatus />
-      <header className="top"><span className="logo">영단어 SRS</span><span className="muted sm">1단계 기초 · {index.ds.collections.length} Days</span></header>
+      <header className="top"><span className="logo">영단어 SRS</span><span className="muted sm">1단계 기초 · {index.ds.collections.length} Parts</span></header>
       <main key={tick}>
         {tab === 'home' && <Home index={index} settings={settings} today={today} onStart={setStudy} />}
         {tab === 'words' && <WordList index={index} settings={settings} />}
