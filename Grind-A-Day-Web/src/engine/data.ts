@@ -43,7 +43,7 @@ export class Index {
   question = new Map<number, Question>();
   byItemFormat = new Map<string, Question>();
   explanation = new Map<number, Dataset['explanations'][number][]>();
-  dayOf = new Map<number, number>();
+  partOf = new Map<number, number>();
 
   constructor(public ds: Dataset) {
     for (const i of ds.items) this.item.set(i.id, i);
@@ -56,7 +56,7 @@ export class Index {
       const arr = this.explanation.get(e.question_id) ?? [];
       arr.push(e); this.explanation.set(e.question_id, arr);
     }
-    for (const ci of ds.collectionItems) this.dayOf.set(ci.item_id, ci.collection_id);
+    for (const ci of ds.collectionItems) this.partOf.set(ci.item_id, ci.collection_id);
   }
 
   q(itemId: number, format: Format): Question | undefined {

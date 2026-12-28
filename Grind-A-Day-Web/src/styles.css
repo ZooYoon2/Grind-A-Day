@@ -124,7 +124,7 @@ mark { background: var(--accent-weak); color: var(--accent-text); border-radius:
 
 /* 단어장 */
 .search { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-.day-chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 6px; }
+.part-chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 6px; }
 .chip { white-space: nowrap; padding: 6px 12px; border-radius: 99px; font-size: .85rem; }
 .chip.full { border-color: var(--graduated); }
 .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }

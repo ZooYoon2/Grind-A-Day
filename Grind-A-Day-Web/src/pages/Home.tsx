@@ -19,7 +19,7 @@ export function Home({ index, settings, today, onStart }: {
   const leech = count((p) => p.state.is_leech);
   const seen = rows.length;
 
-  const nextDay = (() => {
+  const nextPart = (() => {
     const ci = [...index.ds.collectionItems].sort((a, b) => a.collection_id - b.collection_id || a.position - b.position)
       .find((c) => !progress[c.item_id]);
     return ci?.collection_id ?? null;
@@ -38,7 +38,7 @@ export function Home({ index, settings, today, onStart }: {
         <h1>오늘의 학습</h1>
         <div className="today-grid">
           <div className="stat-tile"><b>{plan.reviews.length}</b><span>복습할 단어</span></div>
-          <div className="stat-tile"><b>{plan.news.length}</b><span>새 단어{nextDay ? ` · Day ${nextDay}` : ''}</span></div>
+          <div className="stat-tile"><b>{plan.news.length}</b><span>새 단어{nextPart ? ` · Part ${nextPart}` : ''}</span></div>
           <div className="stat-tile"><b>{todayAttempts.length}</b><span>오늘 푼 문제{acc !== null ? ` · ${acc}%` : ''}</span></div>
         </div>
         {plan.newBlockedReason && <div className="notice">{plan.newBlockedReason}</div>}

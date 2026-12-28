@@ -44,7 +44,7 @@ export interface StudyPolicy {
   id: number; name: string; policy_type: 'srs_stage';
   params: { stages: StageDef[]; slow_ms: number; leech_threshold: number };
 }
-export interface Collection { id: number; type: string; day_no: number; title: string; topics: string[] }
+export interface Collection { id: number; type: string; part_no: number; title: string; topics: string[] }
 export interface CollectionItem { collection_id: number; item_id: number; position: number }
 
 export interface Dataset {

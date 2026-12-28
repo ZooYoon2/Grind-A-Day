@@ -6,7 +6,7 @@
 (`items`, `questions`, `question_items`, `explanations`, `study_policies`, `user_progress`, `attempts`)와 같습니다.
 그래서 나중에 DB로 옮길 때 파일을 거의 그대로 INSERT 할 수 있습니다.
 
-- 1단계 기초 어휘 900개 (Day 1~30, 하루 30개)
+- 1단계 기초 어휘 900개 (Part 1~30, Part마다 30개)
 - 단어당 문제 9개 = 총 8,100문제
 - 하루 새 단어 12개, 복습 상한 80개 (설정에서 변경)
 
@@ -38,7 +38,7 @@ scripts/selftest.ts         엔진 테스트 (scripts/fixtures/study_policies.js
   /api/question-items       = question_items
   /api/explanations         = explanations
   /api/study-policies       = study_policies   (기존 stage_rule / stage_test 가 params 로)
-  /api/collections          = collections      (Day 묶음)
+  /api/collections          = collections      (Part 묶음)
   /api/collection-items     = collection_items
   /api/meta                 개수
 src/engine/                 화면과 무관한 로직 (나중에 서버로 옮길 부분)
@@ -84,7 +84,9 @@ API 저장소의 `content/vocab_raw.json`을 고치고 `node content/build-data.
  "tip_ko": "..."}
 ```
 
-> 주의: item id는 원본 순서(Day → 파일 순서)로 매겨지고 question id = item id × 10 + 형태 번호(1~9)입니다.
+`day`는 하루가 아니라 **Part 번호**입니다 (원본 파일의 예전 이름).
+
+> 주의: item id는 원본 순서(Part → 파일 순서)로 매겨지고 question id = item id × 10 + 형태 번호(1~9)입니다.
 > 학습을 시작한 뒤에는 **중간에 단어를 끼워 넣거나 지우지 말고 맨 뒤에 추가**하세요. 순서가 바뀌면 기존 학습 기록이 다른 단어를 가리키게 됩니다.
 
 ## 학습 기록
