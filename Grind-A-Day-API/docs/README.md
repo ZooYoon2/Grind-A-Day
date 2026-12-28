@@ -44,6 +44,7 @@ docs/
 |---|---|
 | [README.md](api/README.md) | 공통 규칙, 엔드포인트 목록과 구현 상태 |
 | [content.md](api/content.md) | 학습 콘텐츠 조회 API 상세 (1단계) |
+| [study-records.md](api/study-records.md) | 학습 기록 읽기·저장·옮기기 API 상세 (3단계) |
 | [frontend-guide.md](api/frontend-guide.md) | 프론트엔드가 API를 부르는 원리 (fetch, CORS, API 주소 환경 변수) |
 
 ## deploy/ — 배포

@@ -37,18 +37,26 @@ TABLES = {
         ("body", "text", "")]),
     "t_study_policies": dict(cols=[
         ("id", "bigint", "PK"), ("name", "varchar", ""), ("type", "varchar", ""), ("params", "jsonb", "")]),
-    # ---- 3단계 예정 (컬럼 미확정)
-    "users": dict(planned=True, cols=[("id", "", "PK")]),
-    "user_progress": dict(planned=True, cols=[
-        ("user_id", "", "PK FK"), ("vocab_entry_id", "", "PK FK"), ("policy_id", "", "FK"),
-        ("status", "", ""), ("due_date", "date", ""), ("state", "jsonb", "")]),
-    "user_settings": dict(planned=True, cols=[
-        ("user_id", "", "PK FK"), ("timezone", "", ""), ("day_start_hour", "", ""), ("daily_new_limit", "", "")]),
-    "study_sessions": dict(planned=True, cols=[
-        ("id", "", "PK"), ("user_id", "", "FK"), ("study_date", "date", ""), ("started_at", "", ""), ("ended_at", "", "")]),
-    "attempts": dict(planned=True, cols=[
-        ("id", "", "PK"), ("question_id", "", "FK"), ("session_id", "", "FK"), ("outcome", "", ""),
-        ("score", "", ""), ("response", "jsonb", ""), ("response_ms", "", ""), ("created_at", "", "")]),
+    # ---- 사용자 (V3)
+    "t_users": dict(cols=[("id", "bigint", "PK"), ("display_name", "varchar", ""), ("created_at", "timestamptz", "")]),
+    "t_user_progress": dict(cols=[
+        ("user_id", "bigint", "PK FK"), ("vocab_entry_id", "bigint", "PK FK"), ("policy_id", "bigint", "FK"),
+        ("status", "varchar", ""), ("due_date", "date", ""), ("card_state", "varchar", ""), ("stage", "integer", ""),
+        ("introduced_on", "date", ""), ("last_reviewed_at", "timestamptz", ""), ("graduated_on", "date", ""),
+        ("mastered_on", "date", ""), ("review_count", "integer", ""), ("lapse_count", "integer", ""), ("is_leech", "boolean", "")]),
+    "t_user_settings": dict(cols=[
+        ("user_id", "bigint", "PK FK"), ("timezone", "varchar", ""), ("day_start_hour", "integer", ""),
+        ("daily_new_limit", "integer", ""), ("review_cap", "integer", ""), ("backlog_stop", "integer", ""),
+        ("no_new_weekday", "integer", ""), ("leech_threshold", "integer", ""), ("leech_daily_cap", "integer", ""),
+        ("tts_rate", "double", ""), ("auto_advance_correct", "boolean", "")]),
+    "t_study_sessions": dict(cols=[
+        ("id", "uuid", "PK"), ("user_id", "bigint", "FK"), ("study_date", "date", ""), ("started_at", "timestamptz", ""),
+        ("ended_at", "timestamptz", ""), ("new_count", "integer", ""), ("review_count", "integer", "")]),
+    "t_attempts": dict(cols=[
+        ("id", "uuid", "PK"), ("user_id", "bigint", "FK"), ("question_id", "bigint", "FK"), ("session_id", "uuid", "FK"),
+        ("outcome", "varchar", ""), ("score", "double", ""), ("response", "jsonb", ""), ("response_ms", "integer", ""),
+        ("stage_before", "integer", ""), ("stage_after", "integer", ""), ("is_retry", "boolean", ""),
+        ("target_word_hit", "boolean", ""), ("study_date", "date", ""), ("created_at", "timestamptz", "")]),
 }
 
 # ---------------------------------------------------------------- 그림 정의
@@ -60,7 +68,7 @@ DIAGRAMS = {
     "overview": dict(keys_only=True, tables={
         "t_collections": (0, 0), "t_collection_vocab_entries": (1, 0), "t_vocab_entries": (2, 0), "t_vocab_examples": (3, 0),
         "t_questions": (0, 110), "t_question_vocab_entries": (1, 110), "t_explanations": (1, 210), "t_study_policies": (2, 210)},
-        note="t_study_policies 는 아직 어느 테이블과도 이어지지 않음 (3단계 user_progress.policy_id 가 가리킬 예정)",
+        note="콘텐츠 테이블만 그림. 사용자 테이블은 복습 스케줄, 답안 제출·채점 그림 참고 (t_study_policies 는 t_user_progress 가 가리킴)",
         edges=[("t_collection_vocab_entries", "collection_id", "t_collections", "id"),
                ("t_collection_vocab_entries", "vocab_entry_id", "t_vocab_entries", "id"),
                ("t_vocab_examples", "vocab_entry_id", "t_vocab_entries", "id"),
@@ -78,20 +86,20 @@ DIAGRAMS = {
                ("t_question_vocab_entries", "vocab_entry_id", "t_vocab_entries", "id"),
                ("t_question_vocab_entries", "question_id", "t_questions", "id"),
                ("t_explanations", "question_id", "t_questions", "id")]),
-    "submit-attempt": dict(note="study_sessions.user_id → users 는 복습 스케줄 그림 참고",
-        tables={"t_explanations": (0, 0), "t_questions": (1, 0), "attempts": (2, 0), "study_sessions": (3, 48)},
+    "submit-attempt": dict(note="t_study_sessions.user_id → t_users 는 복습 스케줄 그림 참고",
+        tables={"t_explanations": (0, 0), "t_questions": (1, 0), "t_attempts": (2, 0), "t_study_sessions": (3, 48)},
         edges=[("t_explanations", "question_id", "t_questions", "id"),
-               ("attempts", "question_id", "t_questions", "id"),
-               ("attempts", "session_id", "study_sessions", "id")]),
-    "review-schedule": dict(note="attempts.question_id → t_questions 는 답안 제출·채점 그림 참고", tables={
-        "t_vocab_entries": (0, 0), "t_study_policies": (0, 260), "user_progress": (1, 40), "users": (2, 40),
-        "user_settings": (3, 0), "study_sessions": (3, 160), "attempts": (4, 160)},
-        edges=[("user_progress", "vocab_entry_id", "t_vocab_entries", "id"),
-               ("user_progress", "policy_id", "t_study_policies", "id"),
-               ("user_progress", "user_id", "users", "id"),
-               ("user_settings", "user_id", "users", "id", "1:1"),
-               ("study_sessions", "user_id", "users", "id"),
-               ("attempts", "session_id", "study_sessions", "id")]),
+               ("t_attempts", "question_id", "t_questions", "id"),
+               ("t_attempts", "session_id", "t_study_sessions", "id")]),
+    "review-schedule": dict(note="t_attempts.question_id → t_questions 는 답안 제출·채점 그림 참고", tables={
+        "t_vocab_entries": (0, 0), "t_study_policies": (0, 260), "t_user_progress": (1, 40), "t_users": (2, 40),
+        "t_user_settings": (3, 0), "t_study_sessions": (3, 330), "t_attempts": (4, 160)},
+        edges=[("t_user_progress", "vocab_entry_id", "t_vocab_entries", "id"),
+               ("t_user_progress", "policy_id", "t_study_policies", "id"),
+               ("t_user_progress", "user_id", "t_users", "id"),
+               ("t_user_settings", "user_id", "t_users", "id", "1:1"),
+               ("t_study_sessions", "user_id", "t_users", "id"),
+               ("t_attempts", "session_id", "t_study_sessions", "id")]),
 }
 
 # ---------------------------------------------------------------- 스타일
@@ -229,7 +237,7 @@ def render(key, spec):
     label("1 : N  (막대 쪽이 1, 갈래 쪽이 N)")
     g.append(f'<rect x="{lx}" y="{ly - 8}" width="26" height="16" rx="4" fill="none" stroke="{C["plan_border"]}" stroke-dasharray="4 3"/>')
     lx += 32
-    label("아직 없는 테이블 (3단계 예정)")
+    label("아직 없는 테이블")
     if keys_only:
         label("· 키 컬럼만 표시")
     out.extend(g)

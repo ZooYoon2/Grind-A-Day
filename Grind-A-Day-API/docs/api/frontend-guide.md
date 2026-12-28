@@ -82,9 +82,9 @@ export interface Item { id: number; item_type: 'vocab'; title: string; note: Voc
 
 ---
 
-## 3. 데이터를 보낼 때 (POST) — 2단계에서 사용 예정
+## 3. 데이터를 보낼 때 (PUT, POST)
 
-조회(GET)와 달리, 답안 제출처럼 **서버에 데이터를 보낼 때**는 이렇게 생깁니다.
+조회(GET)와 달리, 답안 저장처럼 **서버에 데이터를 보낼 때**는 이렇게 생깁니다. (원리를 보기 위해 줄인 코드입니다. 실제 호출은 `storage.ts` → `outbox.ts` → `data.ts`의 `api()`이고, 전체 모양은 [study-records.md](study-records.md)에 있습니다)
 
 ```ts
 const res = await fetch(`${API_BASE}/api/attempts`, {
@@ -192,7 +192,7 @@ curl -i http://localhost:8080/api/meta
 |---|---|
 | `GET /api/items` 외 7개 | 코드 있음 (`content/` 패키지) — 학습 정리 전이라 명세 상태는 ⬜ |
 | 답안 채점 | 브라우저(`grader.ts`)에서 처리 중 → 2단계에서 서버로 이동 |
-| 학습 기록 저장 | 브라우저 `localStorage`(`storage.ts`) → 3단계에서 서버 DB로 이동 |
+| 학습 기록 | `GET /api/study-records`로 받아 메모리에 두고, 바뀔 때마다 저장 요청을 보냄. 못 보낸 요청은 `localStorage`에 적어 두었다가 다시 보냄 (`outbox.ts`) |
 
 > 새 화면이나 API 호출이 AI로 추가될 때마다, 이 문서의 "실제 코드로 보기" 패턴에 맞춰
 > **어떤 URL을 어떤 메서드로 부르고, 어떤 JSON을 주고받는지**를 함께 기록합니다.

@@ -11,7 +11,7 @@
 
 ## 외래키
 
-지금은 이 테이블과 이어진 테이블이 없습니다. 3단계에서 `user_progress.policy_id`가 이 테이블을 가리킵니다.
+[`t_user_progress.policy_id`](t_user_progress.md)가 이 테이블을 가리킵니다.
 
 ## `params` 모양
 
