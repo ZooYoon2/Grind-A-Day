@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { DEFAULT_SETTINGS, store } from '../engine/storage';
+import { DEFAULT_SETTINGS, parseBackup } from '../engine/backup';
+import { store } from '../engine/storage';
+import { CONFIRM_REPLACE, ImportLegacy } from '../components/ImportLegacy';
 import type { Dataset, Settings } from '../engine/types';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
@@ -24,11 +26,20 @@ export function SettingsPage({ settings, onChange, meta }: {
     a.click();
     URL.revokeObjectURL(a.href);
   };
-  const importData = (f: File) => {
-    f.text().then((t) => {
-      try { store.importAll(JSON.parse(t)); setMsg('불러왔어요. 새로고침합니다.'); setTimeout(() => location.reload(), 600); }
-      catch (e: any) { setMsg(e.message ?? '불러오기 실패'); }
-    });
+  const importData = async (f: File) => {
+    try {
+      const d = parseBackup(JSON.parse(await f.text()));
+      const replace = store.hasRecords();
+      if (replace && !confirm(CONFIRM_REPLACE)) return;
+      setMsg('불러오는 중…');
+      await store.importRecords(d, replace);
+      setMsg('불러왔어요. 새로고침합니다.');
+      setTimeout(() => location.reload(), 600);
+    } catch (e: any) { setMsg(`불러오지 못했어요. 파일은 그대로 있으니 다시 시도해 주세요. (${e.message})`); }
+  };
+  const reset = async () => {
+    if (!confirm('학습 기록을 모두 지울까요? 되돌릴 수 없어요.')) return;
+    try { await store.resetProgress(); location.reload(); } catch (e: any) { setMsg(`지우지 못했어요. (${e.message})`); }
   };
 
   return (
@@ -61,13 +72,14 @@ export function SettingsPage({ settings, onChange, meta }: {
       </div>
 
       <h3>내 학습 기록</h3>
-      <p className="muted sm">기록은 이 브라우저에만 저장돼요. 기기를 바꾸거나 캐시를 지우기 전에 백업하세요. 백업 파일은 나중에 서비스 DB(user_progress, attempts)로 그대로 옮길 수 있는 형식이에요.</p>
+      <p className="muted sm">기록은 서버에 저장돼서 어느 기기에서 열어도 같아요. 백업 파일을 받아 두면 나중에 다시 불러올 수 있어요.</p>
+      <ImportLegacy />
       <div className="row-btns">
         <button className="ghost" onClick={exportData}>백업 내보내기</button>
         <label className="ghost file-btn">백업 불러오기
           <input type="file" accept="application/json" onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
         </label>
-        <button className="danger" onClick={() => { if (confirm('학습 기록을 모두 지울까요? 되돌릴 수 없어요.')) { store.resetProgress(); location.reload(); } }}>기록 초기화</button>
+        <button className="danger" onClick={reset}>기록 초기화</button>
       </div>
       {msg && <div className="notice">{msg}</div>}
 

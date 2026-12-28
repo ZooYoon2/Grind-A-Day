@@ -1,7 +1,7 @@
 # 영단어 SRS (임시 웹)
 
 정식 서비스 전에 한 달 동안 쓸 영단어 간격 반복 학습 사이트입니다.
-콘텐츠(단어·문제)는 **백엔드 API**(`VITE_API_BASE_URL`)에서 받고, 학습 기록은 아직 **브라우저 localStorage**에 둡니다. 이 폴더는 백엔드와 독립된 정적 사이트입니다.
+콘텐츠(단어·문제)는 **백엔드 API**(`VITE_API_BASE_URL`)에서 받고, 학습 기록도 **서버 DB**에 저장합니다. 이 폴더는 백엔드와 독립된 정적 사이트입니다.
 데이터 모양은 설계해 둔 서비스 스키마
 (`items`, `questions`, `question_items`, `explanations`, `study_policies`, `user_progress`, `attempts`)와 같습니다.
 그래서 나중에 DB로 옮길 때 파일을 거의 그대로 INSERT 할 수 있습니다.
@@ -45,7 +45,9 @@ src/engine/                 화면과 무관한 로직 (나중에 서버로 옮�
   grader.ts                 Grader: answer_type별 채점, 오타 1글자 = near_miss, 8초 초과 = slow_correct
   scheduler.ts              Scheduler: 단계 전이, 오늘 큐 (복습 상한, 신규 한도, 밀린 복습 중단, 난적 상한)
   dates.ts                  학습일 계산 (Asia/Seoul, 새벽 4시 전은 전날)
-  storage.ts                localStorage (user_settings / user_progress / attempts / study_sessions)
+  storage.ts                학습 기록: 서버에서 받아 메모리에 두고, 바뀌면 저장 요청을 보냄
+  outbox.ts                 저장 요청을 순서대로 전송. 연결이 끊기면 localStorage 에 적어 두었다가 다시 보냄
+  backup.ts                 백업 파일과 예전 브라우저 기록을 서버로 보낼 모양으로 변환, 설정 기본값
   data.ts                   JSON 로드 + 인덱스
   speech.ts                 브라우저 TTS·음성 인식 (음성 파일 없음)
 src/components/QuestionView.tsx   Renderer: format별 문제 화면
@@ -87,9 +89,10 @@ API 저장소의 `content/vocab_raw.json`을 고치고 `node content/build-data.
 
 ## 학습 기록
 
-기록은 그 브라우저의 localStorage에만 있습니다. **설정 → 백업 내보내기**로 JSON을 받아 두세요.
-백업 파일의 `user_progress`, `attempts`, `study_sessions`, `user_settings`는 서비스 테이블과 같은 모양이라,
-정식 서비스로 옮길 때 그대로 넣으면 됩니다 (`attempts.grade_detail`에 stage_before / stage_after / is_retry / study_date 포함).
+기록은 서버 DB에 있어서 어느 기기에서 열어도 같습니다. 아직 로그인이 없어 접속한 사람은 모두 같은 기록을 씁니다. API는 `Grind-A-Day-API/docs/api/study-records.md`.
+
+- **설정 → 백업 내보내기 / 불러오기**: JSON 파일로 받고 되돌립니다. localStorage 시절의 백업 파일도 불러올 수 있습니다.
+- 예전 버전이 이 브라우저에 남긴 기록이 있으면 홈과 설정에 "서버로 옮기기" 버튼이 보입니다. 옮긴 뒤에도 원본은 지우지 않습니다.
 
 ## 정식 서비스로 옮길 때
 

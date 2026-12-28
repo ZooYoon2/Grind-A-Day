@@ -2,11 +2,9 @@
 import { addDays, weekday } from './dates';
 import type { Dataset, Format, Outcome, Progress, Settings, StudyPolicy } from './types';
 
-export const USER_ID = 1;
-
 export function newProgress(itemId: number, policy: StudyPolicy, today: string): Progress {
   return {
-    user_id: USER_ID, item_id: itemId, question_id: null, policy_id: policy.id,
+    item_id: itemId, policy_id: policy.id,
     status: 'active', due_date: today,
     state: {
       card_state: 'learning', stage: 0, introduced_on: today, last_reviewed_at: null,

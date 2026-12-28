@@ -170,3 +170,6 @@ mark { background: var(--accent-weak); color: var(--accent-text); border-radius:
 .link-btn { display: block; margin: 14px auto 0; border: none; background: none; color: var(--muted); text-decoration: underline; font-size: .9rem; }
 .study-top .badge { margin-left: auto; }
 .toggle { width: 20px; height: 20px; accent-color: var(--accent); }
+
+.save-status { position: sticky; top: 0; z-index: 1; padding: 10px 18px; background: var(--warn-weak); color: var(--warn); font-size: .9rem; }
+.page > .notice:first-child { margin: 0 0 12px; }
