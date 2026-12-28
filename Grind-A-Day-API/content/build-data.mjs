@@ -12,7 +12,7 @@ const FORCE = process.argv.includes('--force');
 
 const raw = JSON.parse(fs.readFileSync(RAW, 'utf8'));
 const errors = [];
-const err = (w, msg) => errors.push(`[Day ${w.day}] ${w.word}: ${msg}`);
+const err = (w, msg) => errors.push(`[Part ${w.day}] ${w.word}: ${msg}`);
 
 // ---------- 출제 형태 (stage_test 와 동일) ----------
 const FORMATS = [
@@ -169,6 +169,7 @@ sorted.forEach((w, idx) => {
 });
 
 const days = [...new Set(sorted.map((w) => w.day))].sort((a, b) => a - b);
+// V2 는 V1 테이블(day_number)에 넣는 파일이라 예전 이름 'Day' 로 만든다. 바로 뒤의 V4__rename_day_to_part.sql 이 Part 로 바꾼다 (D-013)
 for (const d of days) {
   const topics = [...new Set(sorted.filter((w) => w.day === d).map((w) => w.topic))].slice(0, 3);
   collections.push({ id: d, type: 'day_pack', day_number: d, title: `Day ${d}`, topics });
@@ -229,4 +230,4 @@ if (fs.existsSync(OUT) && norm(fs.readFileSync(OUT, 'utf8')) !== sql) {
   console.warn('--force: V2 를 덮어씁니다. 개발 DB 는 docker compose down -v 로 비운 뒤 다시 기동하세요.');
 }
 fs.writeFileSync(OUT, sql);
-console.log(`OK vocab_entries=${vocabEntries.length} vocab_examples=${vocabExamples.length} questions=${questions.length} explanations=${explanations.length} days=${days.length} → ${path.relative(process.cwd(), OUT)}`);
+console.log(`OK vocab_entries=${vocabEntries.length} vocab_examples=${vocabExamples.length} questions=${questions.length} explanations=${explanations.length} parts=${days.length} → ${path.relative(process.cwd(), OUT)}`);

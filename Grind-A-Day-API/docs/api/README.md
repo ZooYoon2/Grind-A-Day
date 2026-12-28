@@ -31,8 +31,8 @@
 | ✅ | GET | `/api/question-items` | 문제 ↔ 단어 연결 |
 | ✅ | GET | `/api/explanations` | 문제 해설 |
 | ✅ | GET | `/api/study-policies` | SRS 단계 규칙 |
-| ✅ | GET | `/api/collections` | Day 묶음 |
-| ✅ | GET | `/api/collection-items` | Day ↔ 단어 연결 |
+| ✅ | GET | `/api/collections` | Part 묶음 |
+| ✅ | GET | `/api/collection-items` | Part ↔ 단어 연결 |
 | ✅ | GET | `/api/meta` | 콘텐츠 개수 (웹 설정 화면) |
 
 ### 운영

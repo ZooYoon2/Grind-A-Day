@@ -1,6 +1,6 @@
 # t_vocab_examples — 단어장 예문
 
-[← DB 문서](../README.md) · 1,800행 (단어 900 × 2) · 쓰는 기능: [Day별 단어 보기](../features/day-words.md), [문제 풀기](../features/solve-question.md)
+[← DB 문서](../README.md) · 1,800행 (단어 900 × 2) · 쓰는 기능: [Part별 단어 보기](../features/part-words.md), [문제 풀기](../features/solve-question.md)
 
 단어장 항목 하나에 딸린 예문입니다. 단어 1 : 예문 N 이라 [`t_vocab_entries`](t_vocab_entries.md)의 컬럼이 아니라 자식 테이블로 둡니다 ([D-009](../../design/decisions.md)).
 이름에 `vocab`를 붙인 이유: `examples`처럼 범용 단어를 단독으로 쓰지 않습니다 ([이름 규칙](../README.md#이름-규칙)).

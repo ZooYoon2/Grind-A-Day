@@ -63,13 +63,22 @@
 
 ### `GET /api/meta`
 ```json
-{ "counts": { "items": 900, "questions": 8100, "explanations": 6300, "days": 30 } }
+{ "counts": { "items": 900, "questions": 8100, "explanations": 6300, "parts": 30 } }
 ```
 - 요청마다 DB 에서 셉니다. 웹 설정 화면 하단 표시가 이 주소를 씁니다. (헬스체크는 DB 를 거치지 않는 `/api/health`로 옮겼습니다 — [README.md](README.md#운영), [decisions.md D-006](../design/decisions.md#d-006-헬스체크는-db-를-안-거치는-apihealth로))
 - 2026-11-30 변경: `schema_version`, `generated_at` 삭제 ([decisions.md D-005](../design/decisions.md#d-005-apimeta는-db-에서-센-개수만)).
+
+### `GET /api/collections`
+```json
+[
+  { "id": 1, "type": "part", "part_no": 1, "title": "Part 1", "topics": ["core_verbs"] }
+]
+```
+- 단어 30개씩 나눈 묶음입니다. 하루에 배우는 양은 설정(`daily_new_limit`)이 정하므로 Part 번호는 날짜와 상관없습니다.
+- 2026-12-28 변경: `day_no` → `part_no`, `type` `day_pack` → `part`, `title` `Day 1` → `Part 1`, `/api/meta`의 `counts.days` → `counts.parts` ([decisions.md D-013](../design/decisions.md)).
 
 ## 구현 시 주의점
 
 - **snake_case**: Kotlin 프로퍼티는 보통 `itemType`(camelCase)이므로 `@JsonProperty` 또는 Jackson 전역 네이밍 설정이 필요합니다.
 - **`answer_key` 노출**: 1단계에서는 프론트가 브라우저에서 채점하므로 정답을 그대로 내려줍니다. 2단계에서 서버 채점으로 바꿀 때 응답에서 빼야 합니다.
-- **응답 크기**: `questions`는 8,100건이라 응답이 큽니다. 지금은 전체를 내려주고, 나중에 Day별 조회나 페이징으로 개선할지 검토합니다.
+- **응답 크기**: `questions`는 8,100건이라 응답이 큽니다. 지금은 전체를 내려주고, 나중에 Part별 조회나 페이징으로 개선할지 검토합니다.

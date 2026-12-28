@@ -15,7 +15,7 @@ OUT = Path(__file__).parent
 # planned=True 는 아직 없는 테이블 (점선으로 그림)
 TABLES = {
     "t_collections": dict(cols=[
-        ("id", "bigint", "PK"), ("type", "varchar", ""), ("day_number", "integer", ""),
+        ("id", "bigint", "PK"), ("type", "varchar", ""), ("part_number", "integer", ""),
         ("title", "varchar", ""), ("topics", "jsonb", "")]),
     "t_collection_vocab_entries": dict(cols=[
         ("collection_id", "bigint", "PK FK"), ("vocab_entry_id", "bigint", "PK FK"), ("position", "integer", "")]),
@@ -75,7 +75,7 @@ DIAGRAMS = {
                ("t_question_vocab_entries", "vocab_entry_id", "t_vocab_entries", "id"),
                ("t_question_vocab_entries", "question_id", "t_questions", "id"),
                ("t_explanations", "question_id", "t_questions", "id")]),
-    "day-words": dict(tables={"t_collections": (0, 0), "t_collection_vocab_entries": (1, 0), "t_vocab_entries": (2, 0),
+    "part-words": dict(tables={"t_collections": (0, 0), "t_collection_vocab_entries": (1, 0), "t_vocab_entries": (2, 0),
                               "t_vocab_examples": (3, 0)},
         edges=[("t_collection_vocab_entries", "collection_id", "t_collections", "id"),
                ("t_collection_vocab_entries", "vocab_entry_id", "t_vocab_entries", "id"),

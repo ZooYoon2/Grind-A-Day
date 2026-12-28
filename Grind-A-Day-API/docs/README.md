@@ -33,7 +33,7 @@ docs/
 | 문서 | 내용 |
 |---|---|
 | [README.md](db/README.md) | **DB 문서 입구.** 전체 관계도, 공통 규칙, id 규칙, JSON 컬럼 |
-| [features/](db/README.md#기능별-관계도--features) | 기능별 관계도 — Day별 단어 보기, 문제 풀기, 답안 제출·채점, 복습 스케줄 |
+| [features/](db/README.md#기능별-관계도--features) | 기능별 관계도 — Part별 단어 보기, 문제 풀기, 답안 제출·채점, 복습 스케줄 |
 | [tables/](db/README.md#테이블별-스키마--tables) | 테이블별 스키마 — 컬럼·타입·NULL·키·인덱스·값 (테이블마다 파일 1개) |
 | [content-pipeline.md](db/content-pipeline.md) | 콘텐츠 원본(`vocab_raw.json`) → 생성기 → Flyway → DB, 콘텐츠 바꾸는 법 |
 | [backup.md](db/backup.md) | DB 백업·복원 운영 — 3-2-1 기준 현재 상태, `backup.sh`/`restore.sh`, 자동 실행, 복원 훈련 |
