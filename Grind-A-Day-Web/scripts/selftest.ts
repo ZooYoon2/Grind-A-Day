@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { grade, worst } from '../src/engine/grader';
 import { addDays, studyDate } from '../src/engine/dates';
 import { newProgress, planToday, transition } from '../src/engine/scheduler';
-import { DEFAULT_SETTINGS } from '../src/engine/storage';
+import { DEFAULT_SETTINGS, parseBackup } from '../src/engine/backup';
 import { pickReviewFormat } from '../src/engine/order';
 import type { Dataset, Question, StudyPolicy } from '../src/engine/types';
 
@@ -78,5 +78,23 @@ for (let i = 0; i < 50; i++) {
 }
 assert.deepEqual(pickReviewFormat(2, ['spell_hint'], (f) => f === 'spell_nohint'), ['spell_nohint']);
 assert.deepEqual(pickReviewFormat(5, ['cloze_fresh', 'speak_sentence'], () => false), ['cloze_fresh']);
+
+// --- 백업 변환: 예전 숫자 id 를 uuid 로 바꾸고, 답안이 가리키는 세션은 그대로 이어진다
+const backup = parseBackup({
+  schema_version: 1,
+  user_settings: { daily_new_limit: 20 },
+  user_progress: [{ user_id: 1, question_id: null, ...newProgress(1, policy, day) }],
+  study_sessions: [{ id: 1, user_id: 1, study_date: day, started_at: 't1', ended_at: null, new_count: 0, review_count: 0 },
+    { id: 2, user_id: 1, study_date: day, started_at: 't2', ended_at: 't3', new_count: 1, review_count: 2 }],
+  attempts: [{ id: 1, user_id: 1, question_id: 11, session_id: 2, outcome: 'correct', score: 1, response: { choice: 'A' }, grade_detail: {}, response_ms: 1200.6, created_at: 't' },
+    { id: 2, user_id: 1, question_id: 12, session_id: 99, outcome: 'wrong', score: 0, response: {}, grade_detail: {}, response_ms: 5, created_at: 't' }],
+});
+assert.match(backup.sessions[1].id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+assert.equal(backup.attempts[0].session_id, backup.sessions[1].id);
+assert.equal(backup.attempts[1].session_id, null); // 없는 세션을 가리키던 답안
+assert.equal(backup.attempts[0].response_ms, 1201);
+assert.equal(backup.settings.daily_new_limit, 20); assert.equal(backup.settings.review_cap, DEFAULT_SETTINGS.review_cap);
+assert.equal('user_id' in backup.progress[0], false);
+assert.throws(() => parseBackup({ schema_version: 9 }));
 
 console.log('selftest OK');

@@ -5,10 +5,23 @@ import type { Dataset, Format, Question } from './types';
 //  → localhost:5173 으로 열면 localhost:8080, Tailscale IP:5173 으로 열면 같은 IP:8080 으로 부른다.
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || `${location.protocol}//${location.hostname}:8080`).replace(/\/+$/, '');
 
-async function api<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}/api/${path}`);
-  if (!res.ok) throw new Error(`${path} 로드 실패 (${res.status})`);
-  return res.json();
+/** 서버가 요청을 받고 거절함 (4xx, 5xx). 연결 자체가 안 된 경우는 fetch 가 던지는 TypeError 등으로 구분된다 */
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public code?: string) { super(message); }
+}
+
+/** body 를 주면 JSON 으로 보낸다. 응답 본문이 없는 204 는 undefined */
+export async function api<T = void>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}/api/${path}`, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => null);
+    throw new ApiError(res.status, e?.message ?? `${path} 요청 실패 (${res.status})`, e?.code);
+  }
+  return res.status === 204 ? (undefined as T) : res.json();
 }
 
 export async function loadDataset(): Promise<Dataset> {

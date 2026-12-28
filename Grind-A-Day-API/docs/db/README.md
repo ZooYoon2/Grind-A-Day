@@ -1,7 +1,7 @@
 # DB 문서
 
-- **정의 위치:** `src/main/resources/db/migration/V1__schema.sql` (테이블, 직접 작성), `V2__seed_content.sql` (콘텐츠 데이터, 자동 생성)
-- **엔티티:** `src/main/kotlin/io/github/EZoo/GrindADay/content/ContentEntities.kt` — 기동할 때 `ddl-auto=validate`가 엔티티와 실제 테이블 모양을 비교하고, 다르면 서버가 뜨지 않습니다.
+- **정의 위치:** `src/main/resources/db/migration/V1__schema.sql` (테이블, 직접 작성), `V2__seed_content.sql` (콘텐츠 데이터, 자동 생성), `V3__user_tables.sql` (사용자와 학습 기록)
+- **엔티티:** `content/ContentEntities.kt`, `user/UserEntities.kt`, `study/StudyEntities.kt` — 기동할 때 `ddl-auto=validate`가 엔티티와 실제 테이블 모양을 비교하고, 다르면 서버가 뜨지 않습니다.
 - 조회 API 하나가 테이블 하나에 해당합니다. 다만 **API 응답 필드 이름은 DB 이름과 다를 수 있습니다** ([DB 이름과 API 이름](#db-이름과-api-이름)).
 
 ## 기능별 관계도 — `features/`
@@ -12,12 +12,12 @@
 |---|---|---|
 | [Day별 단어 보기](features/day-words.md) | t_collections, t_collection_vocab_entries, t_vocab_entries, t_vocab_examples | ✅ 1단계 |
 | [문제 풀기](features/solve-question.md) | t_vocab_entries, t_vocab_examples, t_question_vocab_entries, t_questions, t_explanations | ✅ 1단계 |
-| [답안 제출·채점](features/submit-attempt.md) | t_questions, t_explanations, attempts(예정) | ⬜ 2·3단계 |
-| [복습 스케줄](features/review-schedule.md) | t_study_policies, t_vocab_entries, user_progress 등(예정) | 규칙만 ✅ / 기록 ⬜ 3단계 |
+| [답안 제출·채점](features/submit-attempt.md) | t_questions, t_explanations, t_attempts, t_study_sessions | 저장 ✅ / 서버 채점 ⬜ 2단계 |
+| [복습 스케줄](features/review-schedule.md) | t_study_policies, t_vocab_entries, t_user_progress, t_user_settings, t_users | 저장 ✅ / 서버 계산 ⬜ 3단계 |
 
 ## 테이블별 스키마 — `tables/`
 
-컬럼·타입·NULL·키·인덱스·값 예시. 지금 DB 에는 **콘텐츠 테이블 8개**만 있고, 모두 앱이 읽기만 합니다.
+컬럼·타입·NULL·키·인덱스·값 예시. **콘텐츠 테이블 8개**는 앱이 읽기만 하고, **사용자 테이블 5개**는 앱이 계속 씁니다.
 
 | 테이블 | 행 수 | 무엇 | 기본키 | 외래키 |
 |---|---|---|---|---|
@@ -29,7 +29,11 @@
 | [t_collections](tables/t_collections.md) | 30 | Day 1~30 묶음 | `id` | — |
 | [t_collection_vocab_entries](tables/t_collection_vocab_entries.md) | 900 | Day ↔ 단어 연결 | (`collection_id`, `vocab_entry_id`) | → t_collections, → t_vocab_entries |
 | [t_study_policies](tables/t_study_policies.md) | 1 | 복습(SRS) 규칙 | `id` | — |
-| [사용자 테이블 (계획)](tables/planned-user-tables.md) | — | 진행 상태·답안·세션·설정 | | 3단계 |
+| [t_users](tables/t_users.md) | 사용자 수 | 사용자 | `id` | — |
+| [t_user_settings](tables/t_user_settings.md) | 사용자당 최대 1 | 설정 | `user_id` | → t_users |
+| [t_user_progress](tables/t_user_progress.md) | 배운 단어 수 | 단어별 진도 | (`user_id`, `vocab_entry_id`) | → t_users, → t_vocab_entries, → t_study_policies |
+| [t_study_sessions](tables/t_study_sessions.md) | 학습 횟수 | 학습 세션 | `id` | → t_users |
+| [t_attempts](tables/t_attempts.md) | 푼 답안 수 | 답안 기록 | `id` | → t_users, → t_questions, → t_study_sessions |
 
 ## 운영
 
@@ -42,7 +46,7 @@
 
 ![전체 관계도](diagrams/overview.svg)
 
-`t_study_policies`는 다른 테이블과 이어지지 않습니다 (3단계에서 `user_progress.policy_id`가 가리킴). 컬럼까지 보려면 위 기능별 관계도를 보세요.
+콘텐츠 테이블만 그렸습니다. `t_study_policies`는 `t_user_progress.policy_id`가 가리킵니다. 컬럼까지 보려면 위 기능별 관계도를 보세요.
 
 ## 이름 규칙
 
@@ -84,14 +88,18 @@ DB 이름을 정리하면서(D-008) **API 응답은 예전 이름을 유지했�
 | `t_collections.day_number` | `day_no` |
 | `t_collection_vocab_entries` | `/api/collection-items` |
 | `t_collection_vocab_entries.vocab_entry_id` | `item_id` |
+| `t_user_progress.vocab_entry_id` | `user_progress[].item_id` |
+| `t_user_progress`의 `card_state` ~ `is_leech` | `user_progress[].state` 객체 |
+| `t_attempts`의 `stage_before`, `stage_after`, `is_retry`, `target_word_hit`, `study_date` | `attempts[].grade_detail` 객체 |
 | `/api/meta`의 개수 | `counts.items` |
 
 ## 공통 규칙
 
-- **id 는 자동 증가가 아닙니다.** 생성기가 규칙대로 정해서 넣습니다 (아래 [id 규칙](#id-규칙)).
+- **콘텐츠 id 는 자동 증가가 아닙니다.** 생성기가 규칙대로 정해서 넣습니다 (아래 [id 규칙](#id-규칙)). `t_users.id`는 DB 가 붙이고, 세션과 답안의 id(uuid)는 클라이언트가 만듭니다.
 - 짧은 문자열은 `varchar(255)`입니다 (JPA 기본 길이와 맞춤). 문장(해설 본문, 예문, 팁)은 길이 제한 없는 `text`입니다.
-- 모든 컬럼이 `NOT NULL`입니다.
-- "정해진 값 중 하나" 컬럼 중 **단어장(`t_vocab_entries.part_of_speech`, `t_vocab_examples.type`)에만 CHECK 제약**이 있습니다 (D-009). 나머지 `type`, `status`는 아직 생성기가 보장합니다. 사용자 입력이 들어오는 테이블을 만들 때는 DB 제약을 둡니다.
+- 콘텐츠 테이블은 모든 컬럼이 `NOT NULL`입니다. 사용자 테이블에서 NULL 인 컬럼은 각 문서에 뜻을 적었습니다.
+- 시각은 `timestamptz`(시간대 있음), 학습일은 `date`입니다. 학습일은 새벽 4시에 바뀌므로 시각에서 바로 계산하지 않고 따로 저장합니다.
+- "정해진 값 중 하나" 컬럼 중 **단어장(`t_vocab_entries.part_of_speech`, `t_vocab_examples.type`)에만 CHECK 제약**이 있습니다 (D-009). 나머지 콘텐츠 `type`, `status`는 생성기가 보장합니다. 사용자 입력이 들어오는 테이블(V3)에는 CHECK 를 둡니다.
 - 외래키는 삭제 동작을 지정하지 않았습니다(기본값 `NO ACTION`). 참조되는 행은 먼저 지울 수 없습니다. 콘텐츠는 지우지 않으므로 이대로 둡니다.
 - 테이블·컬럼이 바뀌면(새 `V*.sql`) 해당 `tables/` 파일과, 그 테이블을 쓰는 `features/` 문서를 같이 고칩니다.
 - **관계도 그림(`diagrams/*.svg`)은 손으로 고치지 않습니다.** `diagrams/build.py`의 `TABLES`(컬럼)·`DIAGRAMS`(배치)를 고치고 저장소 루트에서 `python docs/db/diagrams/build.py`를 실행하면 다시 만들어집니다 (Python 표준 라이브러리만 사용).

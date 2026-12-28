@@ -58,7 +58,7 @@ export interface Dataset {
   meta: { counts: Record<string, number> };   // GET /api/meta — 개수는 서버가 DB 에서 센다
 }
 
-// ---------- 사용자 데이터 (localStorage) ----------
+// ---------- 학습 기록 (서버 DB). 모양은 API 명세 study-records.md 와 같다 ----------
 export type CardState = 'learning' | 'review' | 'graduated' | 'mastered' | 'suspended';
 
 export interface ProgressState {
@@ -71,27 +71,22 @@ export interface ProgressState {
   review_count: number;
   lapse_count: number;
   is_leech: boolean;
-  mnemonic?: string;
 }
 
-/** = user_progress 행 */
+/** 단어 하나의 진도 */
 export interface Progress {
-  user_id: number;
   item_id: number;
-  question_id: null;
   policy_id: number;
   status: 'active' | 'done' | 'suspended';
   due_date: string | null; // YYYY-MM-DD (학습일)
   state: ProgressState;
 }
 
-/** = attempts 행 */
+/** 푼 답안 1건. id 는 브라우저가 만든다 (다시 보내도 두 번 저장되지 않게) */
 export interface Attempt {
-  id: number;
-  user_id: number;
+  id: string;
   question_id: number;
-  session_id: number;
-  grade_status: 'graded';
+  session_id: string | null;
   outcome: Outcome;
   score: number | null;
   response: { text?: string; choice?: string; transcript?: string };
@@ -100,14 +95,14 @@ export interface Attempt {
   created_at: string;
 }
 
-/** = study_sessions 행 */
+/** 학습 세션 */
 export interface Session {
-  id: number; user_id: number; study_date: string;
+  id: string; study_date: string;
   started_at: string; ended_at: string | null;
   new_count: number; review_count: number;
 }
 
-/** = user_settings 행 */
+/** 사용자 설정 */
 export interface Settings {
   timezone: string;
   day_start_hour: number;
@@ -119,4 +114,12 @@ export interface Settings {
   leech_daily_cap: number;
   tts_rate: number;
   auto_advance_correct: boolean; // 정답이면 결과를 잠깐 보여 주고 자동으로 다음 문제
+}
+
+/** GET /api/study-records */
+export interface StudyRecords {
+  user_settings: Settings | null; // 한 번도 저장하지 않았으면 null
+  user_progress: Progress[];
+  attempts: Attempt[];
+  study_sessions: Session[];
 }

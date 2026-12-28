@@ -60,7 +60,7 @@
 ① JVM 시작, application.properties + 환경 변수 읽기
 ② DataSource — PostgreSQL 에 연결 (DB_HOST, DB_PORT …). 실패하면 여기서 종료
 ③ Flyway — DB 잠금을 잡고 flyway_schema_history 확인
-            적용 안 된 V*.sql 만 번호 순서대로 실행    빈 DB: V1 테이블 7개 → V2 콘텐츠 데이터
+            적용 안 된 V*.sql 만 번호 순서대로 실행    빈 DB: V1 콘텐츠 테이블 → V2 콘텐츠 데이터 → V3 사용자 테이블
             적용된 파일의 체크섬이 다르면 종료         (자세히: content-pipeline.md)
 ④ Hibernate — 엔티티와 테이블 모양 비교 (ddl-auto=validate). 다르면 종료
 ⑤ 빈 생성 — Controller, Repository, CorsConfig …
@@ -69,7 +69,7 @@
 ```
 
 - ③에서 잠금을 잡으므로 api 가 여러 대 동시에 떠도 마이그레이션은 한 번만 실행됩니다.
-- 앱 코드에는 데이터를 넣는 부분이 없습니다. 콘텐츠 테이블은 읽기만 합니다.
+- 앱 코드는 콘텐츠 테이블을 읽기만 합니다. 쓰는 것은 사용자 테이블(`t_user…`, `t_study_sessions`, `t_attempts`)뿐입니다.
 - 기동이 실패하면 첫 에러 로그가 ②·③·④ 중 어디인지 보면 원인이 좁혀집니다.
 
 ## 저장소와 폴더 구조
@@ -86,11 +86,15 @@ Grind-A-Day/                      # 작업 공간 (Git 아님). AI 작업은 여
 │   │   ├── GrindADayApplication.kt   # 진입점 (@SpringBootApplication)
 │   │   ├── common/CorsConfig.kt      # CORS 허용 출처 (app.cors.allowed-origins)
 │   │   ├── common/HealthController.kt # GET /api/health — 헬스체크 전용, DB 안 거침
-│   │   └── content/                  # 학습 콘텐츠 조회 (1단계): Entities, Repositories, Controller(+DTO)
+│   │   ├── common/ApiExceptionHandler.kt # 예외 → 에러 JSON
+│   │   ├── content/                  # 학습 콘텐츠 조회 (1단계): Entities, Repositories, Controller(+DTO)
+│   │   ├── user/                     # 사용자, "지금 요청한 사용자"를 정하는 곳 (CurrentUser.kt)
+│   │   └── study/                    # 학습 기록 저장 (3단계): Entities, Repositories, Dtos, Service, Controller
 │   ├── src/main/resources/
 │   │   ├── application.properties    # 서버 설정 (포트, DB, JPA, CORS)
 │   │   └── db/migration/             # Flyway 마이그레이션 (테이블·초기 데이터는 여기서만 만든다)
-│   │       ├── V1__schema.sql            # 콘텐츠 테이블 7개 (직접 작성)
+│   │       ├── V1__schema.sql            # 콘텐츠 테이블 8개 (직접 작성)
+│   │       ├── V3__user_tables.sql       # 사용자 테이블 5개 (직접 작성)
 │   │       └── V2__seed_content.sql      # 콘텐츠 초기 데이터 (content/ 생성기가 만듦, 직접 고치지 않음)
 │   ├── src/test/kotlin/...           # 테스트 (Testcontainers 로 진짜 PostgreSQL)
 │   ├── docker-compose.yml        #    개발용 PostgreSQL
@@ -107,7 +111,8 @@ Grind-A-Day/                      # 작업 공간 (Git 아님). AI 작업은 여
         ├── data.ts               #    ★ 백엔드 API 호출 지점
         ├── types.ts              #    ★ API 응답 JSON 모양 (백엔드 DTO의 기준)
         ├── grader.ts, scheduler.ts   # 채점·SRS → 서버로 옮길 대상
-        └── storage.ts            #    localStorage → 서버 DB로 옮길 대상
+        ├── storage.ts            #    학습 기록: 서버에서 받아 메모리에 두고, 바뀌면 저장 요청
+        └── outbox.ts             #    저장 요청을 순서대로 보내고, 끊기면 다시 보냄
 ```
 
 ### 왜 이렇게 나누는가
@@ -139,7 +144,7 @@ Grind-A-Day/                      # 작업 공간 (Git 아님). AI 작업은 여
 | 콘텐츠 데이터 | DB (Flyway V2 로 적재) + 조회 API (`content/`) | — | 1 |
 | 채점 | 브라우저 `grader.ts` | 서버 Service | 2 |
 | SRS 스케줄 | 브라우저 `scheduler.ts` | 서버 Service | 3 |
-| 학습 기록 | 브라우저 `localStorage` | DB | 3 |
+| 학습 기록 | DB (`study/`) | — | 3 |
 
 채점과 스케줄이 서버로 가야 하는 이유도 같다. 안드로이드 앱이 붙으면 같은 로직을 Kotlin으로 또 짜야 하는데, 서버에 있으면 모든 클라이언트가 같은 결과를 받는다.
 

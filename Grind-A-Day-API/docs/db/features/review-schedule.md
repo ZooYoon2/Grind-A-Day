@@ -1,12 +1,10 @@
 # 기능: 복습 스케줄 (오늘 할 단어, 단계 이동)
 
-[← DB 문서](../README.md) · 상태: 규칙 테이블만 ✅ 1단계. 진행 기록은 ⬜ 3단계 (지금은 브라우저 `localStorage`)
+[← DB 문서](../README.md) · 상태: 규칙과 진행 기록 저장 ✅ / 서버 계산(`GET /api/today`) ⬜ 3단계. 단계 계산은 아직 웹 `scheduler.ts`가 합니다
 
 단어마다 "지금 몇 단계인지, 다음 복습일이 언제인지"를 기록하고, 채점 결과에 따라 단계를 올리거나 내리는 기능입니다. 오늘 학습할 카드 큐(`GET /api/today`)도 여기서 나옵니다.
 
 ## 관계도
-
-`t_study_policies`, `t_vocab_entries` 외에는 아직 없습니다 (3단계에서 생성).
 
 ![복습 스케줄 관계도](../diagrams/review-schedule.svg)
 
@@ -14,7 +12,9 @@
 |---|---|
 | [t_study_policies](../tables/t_study_policies.md) | 단계별 간격, 틀렸을 때 내려갈 단계, 단계별 문제 형태 |
 | [t_vocab_entries](../tables/t_vocab_entries.md) | 진행 상태가 붙는 단어 |
-| `user_progress` 등 (예정, [사용자 테이블](../tables/planned-user-tables.md)) | 단어별 단계·다음 복습일, 하루 세션, 사용자 설정 |
+| [t_user_progress](../tables/t_user_progress.md) | 단어별 단계, 다음 복습일 |
+| [t_user_settings](../tables/t_user_settings.md) | 하루 새 단어 수, 복습 상한, 난적 기준 |
+| [t_study_sessions](../tables/t_study_sessions.md), [t_attempts](../tables/t_attempts.md) | 하루 세션과 답안 |
 
 ## 단계 이동 규칙 (지금 웹 `scheduler.ts` 기준)
 

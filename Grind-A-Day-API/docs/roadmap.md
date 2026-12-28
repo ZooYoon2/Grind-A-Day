@@ -25,15 +25,17 @@
 **배울 것:** 요청 DTO + `@Valid`, 서비스 계층 설계, 순수 로직 단위 테스트, `@RestControllerAdvice` 전역 예외 처리
 
 ## 3. 학습 기록 서버 이전
-- [ ] `user_progress`, `attempts`, `study_sessions`, `user_settings` 테이블
+- [x] 사용자, 진도, 답안, 세션, 설정 테이블 (`V3__user_tables.sql`) — [노트 03](study-notes/03-study-records-to-db.md)
+- [x] 저장 API ([study-records.md](api/study-records.md)). 로그인 전까지는 사용자 1번의 기록 ([D-011](design/decisions.md))
 - [ ] `scheduler.ts` 로직 이전 (오늘 큐, 단계 전이)
-- [ ] 프론트를 localStorage 대신 API로 저장하도록 변경
+- [x] 프론트를 localStorage 대신 API로 저장하도록 변경, 백업 파일과 옛 브라우저 기록 옮기기
 
 **배울 것:** `@Transactional`, 연관관계 매핑, N+1 문제, 날짜·타임존 처리(Asia/Seoul, 새벽 4시 기준)
 
 ## 4. 사용자 인증
 - [ ] 회원가입 / 로그인
-- [ ] 사용자별 데이터 분리
+- [ ] `user/CurrentUser.kt`가 로그인한 사용자를 돌려주게 바꾸기 (기록은 이미 사용자별로 나뉘어 있음)
+- [ ] 구글 로그인 검토: https 주소(Tailscale)와 구글 콘솔 등록이 필요
 
 **배울 것:** Spring Security, 비밀번호 해싱, 세션 vs JWT
 

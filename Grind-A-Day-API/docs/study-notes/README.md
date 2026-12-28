@@ -17,6 +17,7 @@ NN-주제.md        예) 01-seed-data-loading.md, 02-entity-json-column.md
 | 00 | (예시) Hello API | 0 | `@RestController`, `@GetMapping`, DispatcherServlet |
 | 01 | [프론트·백엔드 서버 분리와 CORS](01-cors-client-separation.md) | 0 | Same-Origin Policy, preflight, `WebMvcConfigurer`, `@ConfigurationProperties`, MockMvc |
 | 02 | [초기 데이터를 앱 코드에서 Flyway 마이그레이션으로](02-seed-to-flyway-migration.md) | 1, 5 | Flyway versioned/repeatable, 체크섬, advisory lock, `ON CONFLICT`, 결정적 생성기 |
+| 03 | [학습 기록을 브라우저에서 DB 로](03-study-records-to-db.md) | 3 | `@Service`, `@Transactional`, 멱등, 변경 감지, `@Valid`, `@RestControllerAdvice`, 복합 외래키 |
 
 ## 노트 템플릿
 

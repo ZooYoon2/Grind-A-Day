@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Index } from '../engine/data';
 import { grade, worst, type GradeResult } from '../engine/grader';
-import { newProgress, planToday, transition, USER_ID, type CardTask } from '../engine/scheduler';
+import { newProgress, planToday, transition, type CardTask } from '../engine/scheduler';
 import { store } from '../engine/storage';
-import type { Attempt, Format, Outcome, Session, Settings } from '../engine/types';
+import type { Attempt, Format, Outcome, Progress, Session, Settings } from '../engine/types';
+import { uuid } from '../engine/uuid';
 import { interleave, pickFormats, pickReviewFormat } from '../engine/order';
 import { QuestionView, type AnswerPayload } from '../components/QuestionView';
 import { highlight } from '../components/WordCard';
@@ -51,7 +52,6 @@ export function Study({ index, settings, today, mode, onExit }: {
   const [chosen, setChosen] = useState<string | undefined>();
   const stats = useRef({ correct: 0, wrong: 0, newDone: 0, reviewDone: 0 });
   const session = useRef<Session | null>(null);
-  const nextAttemptId = useRef((store.attempts().at(-1)?.id ?? 0) + 1);
 
   const advanceRef = useRef<() => void>(() => {});
   const feedbackSeq = useRef(0);
@@ -69,21 +69,21 @@ export function Study({ index, settings, today, mode, onExit }: {
 
   // 세션 행 생성 / 종료
   useEffect(() => {
-    const sessions = store.sessions();
+    if (!initial.questions.length) return;
     const s: Session = {
-      id: (sessions.at(-1)?.id ?? 0) + 1, user_id: USER_ID, study_date: today,
+      id: uuid(), study_date: today,
       started_at: new Date().toISOString(), ended_at: null, new_count: 0, review_count: 0,
     };
     session.current = s;
-    store.saveSessions([...sessions, s]);
+    store.saveSession(s);
     return () => closeSession();
   }, []);
 
   function closeSession() {
-    const s = session.current; if (!s) return;
+    const s = session.current; if (!s || s.ended_at) return;
     s.ended_at = new Date().toISOString();
     s.new_count = stats.current.newDone; s.review_count = stats.current.reviewDone;
-    store.saveSessions(store.sessions().map((x) => (x.id === s.id ? s : x)));
+    store.saveSession(s);
   }
 
   if (!initial.questions.length) {
@@ -115,8 +115,7 @@ export function Study({ index, settings, today, mode, onExit }: {
   /** 카드 덱 "학습 완료": 새 단어를 학습 시작 상태(stage 0)로 등록하고 퀴즈로 */
   function finishCards() {
     const all = store.progress();
-    for (const it of newItems) if (!all[it.id]) all[it.id] = newProgress(it.id, policy, today);
-    store.saveProgress(all);
+    store.startWords(newItems.filter((it) => !all[it.id]).map((it) => newProgress(it.id, policy, today)));
     setPhase('quiz');
   }
 
@@ -144,20 +143,21 @@ export function Study({ index, settings, today, mode, onExit }: {
     const stageBefore = store.progress()[task.itemId]?.state.stage ?? 0;
     const target = item.title.toLowerCase();
     const row: Attempt = {
-      id: nextAttemptId.current++, user_id: USER_ID, question_id: q.id, session_id: session.current!.id,
-      grade_status: 'graded', outcome: res.outcome, score: res.score,
+      id: uuid(), question_id: q.id, session_id: session.current!.id,
+      outcome: res.outcome, score: res.score,
       response: a.transcript !== undefined ? { transcript: a.transcript } : a.choice ? { choice: a.choice } : { text: a.text },
       grade_detail: {
         stage_before: stageBefore, stage_after: null, is_retry: task.retry > 0, study_date: today,
         ...(a.transcript !== undefined ? { target_word_hit: a.transcript.toLowerCase().includes(target.split(' ')[0]) } : {}),
       },
-      response_ms: a.responseMs, created_at: new Date().toISOString(),
+      response_ms: Math.max(0, Math.round(a.responseMs)), created_at: new Date().toISOString(),
     };
     if (res.outcome === 'correct' || res.outcome === 'slow_correct') stats.current.correct++;
     else if (res.outcome !== 'ungraded') stats.current.wrong++;
 
-    row.grade_detail.stage_after = completeQuestion(res.outcome);
-    store.appendAttempts([row]);
+    const changed = completeQuestion(res.outcome);
+    row.grade_detail.stage_after = changed?.state.stage ?? null;
+    store.recordAttempt(row, changed);
 
     if (res.outcome === 'ungraded') { advance(); return; }
     const exp = index.explanation.get(q.id)?.map((e) => e.body).join(' ') ?? '';
@@ -171,9 +171,9 @@ export function Study({ index, settings, today, mode, onExit }: {
 
   /**
    * 현재 문제를 카드에 반영. 카드의 마지막 문제였다면 단계 판정 + (틀렸으면) 재출제 예약.
-   * 반환: 단계가 바뀐 경우 stage_after, 아니면 null
+   * 반환: 단계 판정을 했으면 새 진도, 아니면 null. 저장은 부른 쪽이 답안과 함께 한다
    */
-  function completeQuestion(outcome: Outcome | null): number | null {
+  function completeQuestion(outcome: Outcome | null): Progress | null {
     const st = cardState.current.get(task.key)!;
     if (outcome) st.outcomes.push(outcome);
     st.left--;
@@ -192,15 +192,12 @@ export function Study({ index, settings, today, mode, onExit }: {
     return task.retry === 0 ? finalizeCard(w) : null;
   }
 
-  /** 단계 판정 (카드의 마지막 문제 직후 1회). 반환: stage_after */
-  function finalizeCard(result: Outcome): number {
-    const all = store.progress();
-    const p = all[task.itemId] ?? newProgress(task.itemId, policy, today);
+  /** 단계 판정 (카드의 마지막 문제 직후 1회). 반환: 새 진도 */
+  function finalizeCard(result: Outcome): Progress {
+    const p = store.progress()[task.itemId] ?? newProgress(task.itemId, policy, today);
     const next = transition(p, result, policy, settings, today, new Date());
-    all[task.itemId] = next;
-    store.saveProgress(all);
     if (task.isNew) stats.current.newDone++; else stats.current.reviewDone++;
-    return next.state.stage;
+    return next;
   }
 
   function advance() {
@@ -245,7 +242,7 @@ export function Study({ index, settings, today, mode, onExit }: {
           )}
         </>
       ) : (
-        <div className="page center"><p>문제를 찾을 수 없어요 ({format})</p><button onClick={() => { completeQuestion(null); advance(); }}>건너뛰기</button></div>
+        <div className="page center"><p>문제를 찾을 수 없어요 ({format})</p><button onClick={() => { const p = completeQuestion(null); if (p) store.startWords([p]); advance(); }}>건너뛰기</button></div>
       )}
     </div>
   );

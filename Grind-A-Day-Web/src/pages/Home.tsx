@@ -1,6 +1,7 @@
 import type { Index } from '../engine/data';
 import { planToday } from '../engine/scheduler';
 import { store } from '../engine/storage';
+import { ImportLegacy } from '../components/ImportLegacy';
 import type { Settings } from '../engine/types';
 
 export function Home({ index, settings, today, onStart }: {
@@ -31,6 +32,7 @@ export function Home({ index, settings, today, onStart }: {
 
   return (
     <div className="page">
+      <ImportLegacy />
       <div className="hero">
         <div className="muted sm">{today} 학습일</div>
         <h1>오늘의 학습</h1>
